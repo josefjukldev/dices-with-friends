@@ -60,11 +60,19 @@ test('a game archived on phone A shows up on phone B through the group, encrypte
   await expect(b.page.getByText(/wins by/)).toBeVisible();
   await expect(b.page.getByText(/shared with you/)).toBeVisible();
 
-  // only ciphertext left the phones: no names, no place, no coordinates, no result text
-  const wire =
-    fake.requests.map((r) => r.body).join('\n') + [...fake.groups.values()].flatMap((g) => [...g.values()].map((d) => d.ct)).join();
-  for (const secret of ['Ann', 'Bob', 'Pub Na Rohu', 'wins by', 'lat', 'Farkle']) expect(wire).not.toContain(secret);
-  for (const g of fake.groups.values()) for (const d of g.values()) expect(Object.keys(d).sort()).toEqual(['createdAt', 'ct', 'iv']);
+  // only ciphertext left the phones. Search for long, distinctive tokens: short words such as "Ann" or "lat"
+  // can appear by chance inside random base64 text and would make this test flaky.
+  const bodies = fake.requests.map((r) => r.body).join('\n');
+  for (const secret of ['"players"', '"location"', '"placeLabel"', '"lat"', '"review"', '"result"', 'Pub Na Rohu', 'wins by'])
+    expect(bodies).not.toContain(secret);
+  const stored = [...fake.groups.values()].flatMap((g) => [...g.values()]);
+  expect(stored.length).toBeGreaterThan(0);
+  for (const d of stored) {
+    expect(Object.keys(d).sort()).toEqual(['createdAt', 'ct', 'iv']);
+    // the ciphertext is not readable JSON/text even when decoded as base64
+    const decoded = Buffer.from(d.ct.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('latin1');
+    for (const secret of ['Pub Na Rohu', 'placeLabel', 'players', 'Farkle']) expect(decoded).not.toContain(secret);
+  }
 
   await a.ctx.close();
   await b.ctx.close();
