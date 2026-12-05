@@ -1,6 +1,6 @@
 # Proposal: a shared game archive across devices
 
-Status: **Phase 1 implemented** (one deviation: no QR code, see docs/progress.md). Phase 2 remains a proposal.
+Status: **Phase 1 implemented** (one deviation: no QR code, see docs/progress.md). Phase 2 is designed in `phase2-group-archive-firestore.md` and not implemented.
 
 ## 1. The problem
 The archive lives in IndexedDB inside one browser on one device. Anything that changes the browser profile or the address of the app gives a separate, empty archive:
@@ -98,7 +98,9 @@ Statistics already match by name (case-insensitive). Proposed small additions:
 
 Acceptance: a game archived in context A is imported in context B via link and via file; importing again changes nothing; statistics in A and B match; no screen needs scrolling on the iPhone viewports; location never appears in a bundle.
 
-## 7. Phase 2 sketch: opt-in Group archive (only if wanted)
+## 7. Phase 2 sketch: opt-in Group archive
+
+> **Update 2026-12-05:** Phase 2 is now designed in full, on Cloud Firestore (free Spark plan), in [`phase2-group-archive-firestore.md`](phase2-group-archive-firestore.md). The sketch below is kept for history; where it differs (for example Cloudflare or Supabase as the host), the Phase 2 document wins.
 - A group is created on one device (name, random 128-bit `groupId`, random 256-bit key `K`). The **invite link** is `#/join/<groupId>.<K>`; `K` stays in the fragment.
 - Archived games are encrypted in the browser (AES-GCM with `K`) and stored as opaque blobs keyed by `groupId/gameId`. The server (for example a Cloudflare Worker with KV or D1, or Supabase) sees only ciphertext, sizes and timestamps.
 - Sync on app start and after archiving: list blobs newer than the last sync, download, decrypt, merge by id (same rules as 6.4). Deletes are tombstones; renames use last-writer-wins by `updatedAt`.
