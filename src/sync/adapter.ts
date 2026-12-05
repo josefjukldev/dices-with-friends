@@ -1,0 +1,28 @@
+export interface RemoteDoc {
+  id: string;
+  iv: string;
+  ct: string;
+  /** RFC 3339 server time. */
+  createdAt: string;
+}
+
+export type PushResult = 'created' | 'exists';
+
+export type SyncErrorKind = 'network' | 'denied' | 'quota' | 'unexpected';
+
+export class SyncError extends Error {
+  constructor(
+    public kind: SyncErrorKind,
+    message?: string
+  ) {
+    super(message ?? kind);
+  }
+}
+
+/** A dumb, append-only blob store per group. Any backend can implement this. */
+export interface SyncAdapter {
+  /** Adds one document; `exists` when the id is already there (idempotent retry). */
+  push(groupId: string, doc: { id: string; iv: string; ct: string }): Promise<PushResult>;
+  /** All documents created at or after `since` (everything when undefined), oldest first. */
+  pull(groupId: string, since?: string): Promise<RemoteDoc[]>;
+}

@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { FarkleDb, useDatabase } from '../../src/storage/db';
+import { FarkleDb, swapDatabase } from '../../src/storage/db';
 import * as repo from '../../src/storage/repo';
 import { exportAll, importAll } from '../../src/storage/backup';
 import { buildGame } from '../fixtures/makeGame';
 import { generateReview } from '../../src/review';
 
 let n = 0;
-beforeEach(() => useDatabase(new FarkleDb('test-' + n++)));
+beforeEach(() => swapDatabase(new FarkleDb('test-' + n++)));
 
 const fixture = (id: string) =>
   buildGame(
@@ -112,7 +112,7 @@ describe('backup', () => {
     await seed('g1');
     const before = await repo.listArchive();
     const text = await (await exportAll()).text();
-    useDatabase(new FarkleDb('fresh-' + n++));
+    swapDatabase(new FarkleDb('fresh-' + n++));
     const preview = await importAll(text, false);
     expect(preview).toMatchObject({ ok: true, newGames: 1, existingGames: 0 });
     expect(await repo.listArchive()).toHaveLength(0);

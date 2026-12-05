@@ -80,7 +80,7 @@ export interface Game {
   result?: GameResult;
   review?: GameReview;
   /** Set when the game was imported from another device ("shared by a friend"). */
-  origin?: { deviceId: string; importedAt: number };
+  origin?: { deviceId: string; importedAt: number; groupId?: string };
 }
 
 export interface ActiveTurnState {
@@ -89,6 +89,24 @@ export interface ActiveTurnState {
   startedAt: number;
   /** false until the player pressed "Start turn" on the hand-over screen. */
   started: boolean;
+}
+
+export interface Group {
+  id: string;
+  name: string;
+  /** AES-256 key, base64url. Never leaves the devices except inside the invite link. */
+  key: string;
+  createdAt: number;
+  joinedAt: number;
+  autoShare: boolean;
+  includePlace: boolean;
+  /** ISO time: pull documents created at or after this. */
+  cursor?: string;
+  /** Game ids known to be in the group already (uploaded by us or received). */
+  syncedIds: string[];
+  lastSyncAt?: number;
+  lastError?: string;
+  received: number;
 }
 
 export interface Preset {
