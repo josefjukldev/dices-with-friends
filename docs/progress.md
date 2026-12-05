@@ -64,7 +64,7 @@ Legend: [x] done and covered by an automated test or check, [~] done in the prot
 - [x] Possible-duplicate hint (FR-608) and merge player names for statistics (FR-609)
 - Tested: 16 bundle/import/duplicate/alias unit tests (including zip-bomb and tampered payloads), 5 two-browser e2e tests (link, file, paste, privacy, duplicates and aliases).
 - **Deviation from the proposal: no QR code.** Measured link sizes are about 1.7 KB for a tiny game and about 3.4 KB for a 4-player, 11-round game, too large for a reliably scannable QR code, and the extra library is not worth it. Link, copy and file cover the same need; the system share sheet gives nearby sharing.
-- Phase 2 (opt-in encrypted group archive) is still only a proposal.
+- Phase 2 (automatic encrypted group archive on Cloud Firestore, free Spark plan) is **designed, not implemented**: `docs/proposals/phase2-group-archive-firestore.md`. Decision recorded: Firestore chosen over Apps Script, Cloudflare, per-user Google Drive and Supabase. Needs the owner's Firebase project and an amendment of CLAUDE.md non-negotiable 2 before work starts.
 
 ## Deviations from the design package (all deliberate)
 - **Styling:** plain CSS with variables (`src/styles.css`) instead of Tailwind. ESLint (with the engine-purity rule) and Prettier are set up: `npm run lint`, `npm run format`.
