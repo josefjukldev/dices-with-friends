@@ -1,7 +1,7 @@
 # Phase 2: automatic group archive on Cloud Firestore (free Spark plan)
 
 Status: **designed, decision taken (Firestore), not implemented.** Builds on Phase 1 (`shared-archive.md`).
-Facts about quotas below were read from the official pages on 2026-12-05; things not verified are listed in section 11 and are checked in the first spike (section 10).
+Facts about quotas below were read from the official pages on 2026-12-05. The first spike has run (results in section 11); what is still open is in section 11b.
 
 ## 1. Decision and summary
 Players who play together should see the same archive on every phone without anyone sending links. We use **Cloud Firestore on the free Spark plan** as a dumb, encrypted blob store:
@@ -139,7 +139,7 @@ Per game: 1 write. Per device per sync: 1 query (min 1 read) plus 1 read per new
 ## 10. Implementation plan
 | Step | Content | Size |
 |---|---|---|
-| **2a Spike** (first, small) | Owner creates the Firebase project (below). Prove from a browser page on the real app address: unauthenticated REST create with `exists:false` and server time, `runQuery` with cursor, the draft rules in the Firebase emulator and in production, referrer-restricted key, behaviour over quota, TTL option | S |
+| **2a Spike** (done 2026-12-05, see section 11) | Owner creates the Firebase project (below). Prove from a browser page on the real app address: unauthenticated REST create with `exists:false` and server time, `runQuery` with cursor, the draft rules in the Firebase emulator and in production, referrer-restricted key, behaviour over quota, TTL option | S |
 | 2b Core | `crypto.ts`, `groups.ts`, `adapter.ts`, in-memory adapter, `engine.ts` with unit tests (round trip, tamper and AAD failure, idempotent push, cursor overlap, merge by id) | M |
 | 2c Firestore adapter | REST adapter, rules file in the repo (`firebase/firestore.rules`), contract tests run against the emulator in CI | M |
 | 2d UX | Create/join/status screens, prompt after archiving, i18n, fit and axe tests | M |
@@ -150,13 +150,28 @@ Per game: 1 write. Per device per sync: 1 query (min 1 read) plus 1 read per new
 
 Acceptance: a game archived on phone A appears on phone B within about 5 minutes (or immediately on "Sync now") without anyone sending a link; the same game is never added twice; the server only ever holds ciphertext; no Firestore request is made before a group exists; works offline and recovers; fit-to-screen and accessibility checks stay green.
 
-## 11. Not yet verified (checked in the spike)
-- Unauthenticated REST calls with only an API key against path-scoped open rules, and the exact `commit` and `runQuery` request shapes.
-- That the rules above compile and behave as intended (emulator and production).
-- Behaviour when the daily quota is exceeded (expected: errors, no billing).
-- Whether Firestore TTL policies are available on the free plan for automatic clean-up.
-- Whether Firebase Hosting could also serve the app at one stable address (this would end the "different address, different archive" problem; not assessed).
-- Anonymous-auth quotas are irrelevant here because the design uses no authentication.
+## 11. Spike results (2026-12-05, real project `dices-with-friends`, EU)
+Run with `firebase/spike.py` against the live project, sending the app's address as referrer.
+| Check | Result |
+|---|---|
+| Rules compile and are live; unauthenticated REST with only the public API key works | **Pass** |
+| Create with `commit`, precondition `exists: false` and server-time transform | **Pass** (about 0.6 s) |
+| Creating the same id again | **Pass**: `409 ALREADY_EXISTS` (so a retry is a harmless no-op) |
+| Overwrite and delete of an existing document | **Pass**: `403 PERMISSION_DENIED` (create-only works) |
+| Oversized ciphertext (over 60,000), extra field, wrong IV length, wrong version, client-supplied time, wrong group id length | **Pass**: all `403` |
+| `runQuery` with `createdAt > cursor`, ordered, paged | **Pass** (returns the stored document with the server timestamp) |
+| Listing `/groups` (all groups) | **Pass**: `403` |
+| Browser access (CORS): preflight and responses echo the caller's origin, allow `content-type`; also for `localhost` | **Pass** |
+| API key restricted to the app's address | **Not active yet**: a request with a foreign referrer was accepted. Apply section 5 of `docs/firebase-setup.md`, then rerun the spike; this check must then fail with 403 |
+
+Notes: round trips take 0.4 to 0.8 s from the test container. One test document remains (`groups/SPIKEtest0000000000001/games/spike-...`); the rules forbid deleting it from the app, so remove it in the console (Firestore > Data).
+
+## 11b. Still open
+- Key restriction by referrer (owner step, then rerun the spike).
+- Behaviour when the daily quota is exceeded (not exercised; expected: errors and no billing on Spark).
+- Whether TTL policies are available on the free plan (console check).
+- A test from a real browser page (the two-browser end-to-end test in phase 2b covers it).
+- Whether Firebase Hosting should serve the app at one stable address (owner decision 5).
 
 ## 12. Decisions still needed
 1. Approve amending non-negotiable 2 as in section 9.
