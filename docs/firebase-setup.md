@@ -25,7 +25,7 @@ Facts marked ✔ were read from Firebase's own documentation on 2026-12-05. Butt
 
 ## 3. Publish the security rules
 1. In **Firestore**, open the **Rules** tab.
-2. Delete what is there and paste the whole content of `firebase/firestore.rules` from the repository (open the file on GitHub, click "Raw", select all, copy).
+2. Delete what is there and paste the whole content of `firebase/firestore.rules` (version 2 as of 2026-12-05: strict id formats, 30 KB cap) from the repository (open the file on GitHub, click "Raw", select all, copy).
 3. Click **Publish**. ✔ Rules take up to a minute to apply to new requests.
 4. These are draft rules. I will test them with the first spike and send a corrected file if needed; publishing the final version works the same way.
 
@@ -37,21 +37,14 @@ Facts marked ✔ were read from Firebase's own documentation on 2026-12-05. Butt
    - `projectId: "dices-with-friends-a1b2c"`
    You can ignore the rest and close the dialog. ✔ These values are **public by design**: they identify the project; protection comes from the security rules, not from hiding the key.
 
-## 5. Restrict the API key (recommended, 5 minutes)
-This keeps other websites from using your quota.
-1. Open <https://console.cloud.google.com/apis/credentials> with the same Google account and select the project at the top.
-2. Open the key named **"Browser key (auto created by Firebase)"** ✔ (it is already limited to Firebase-related APIs).
-3. Under **Application restrictions** choose **Websites** and add these referrers:
-   - `https://josefjukldev.github.io/*` (the GitHub Pages address of the app; add your own address instead if you host elsewhere)
-   - `http://localhost:*` (only if you want to develop locally)
-4. Under **API restrictions** keep **Restrict key** with the Firebase APIs, and make sure **Cloud Firestore API** is in the list. Click **Save**. Changes can take a few minutes.
-5. Do not use this key for any other Google service.
+## 5. API key restriction (optional, no longer needed)
+The first spike showed that **Firestore does not check the API key** for the calls this app makes: a made-up key or no key at all is served the same. A referrer restriction therefore adds nothing for Firestore, and the app will not send the key. It is harmless to keep the restriction you may already have set (referrers `https://josefjukldev.github.io/*`, `https://dices-with-friends.web.app/*`, `https://dices-with-friends.firebaseapp.com/*`; API restrictions including Cloud Firestore API); nothing breaks if you leave it. Real protection comes from the encryption, the create-only rules and the free quota (see the Phase 2 design, sections 4.4 and 7).
 
 ## 6. What to send me
 | Send (safe, public values) | Never send |
 |---|---|
 | `projectId` | Service account files (`*.json` with a private key) |
-| `apiKey` (the `AIza...` value) | Passwords, login codes, Firebase CLI tokens |
+| `apiKey` (only needed if we later add sign-in or App Check) | Passwords, login codes, Firebase CLI tokens |
 | The location you chose | Anything from the Billing section |
 | The address where the app runs (for the referrer list) | |
 
@@ -80,5 +73,5 @@ This would end the "different address, different archive" problem because everyo
 - [ ] Firestore created in Standard edition, Native mode, chosen location, production mode
 - [ ] Rules from `firebase/firestore.rules` published
 - [ ] Web app registered; `apiKey` and `projectId` copied
-- [ ] Key restricted to the app address and the Firebase APIs (including Cloud Firestore API)
+- [ ] (optional) API key restriction; not needed for Firestore, see section 5
 - [ ] `projectId`, `apiKey`, location and app address sent to the developer

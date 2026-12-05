@@ -61,7 +61,7 @@ report('T3 overwrite existing doc is denied', [403], commit_create('spike-' + ru
 w = {'delete': f'{DOCS}/groups/{G}/games/spike-{run}'}
 report('T4 delete is denied', [403], call('POST', f'{BASE}:commit?key={KEY}', {'writes': [w]}))
 # T5 rule violations
-report('T5a oversized ct (60001) is denied', [403], commit_create('big-' + run, good_fields('A' * 60001)))
+report('T5a oversized ct (30001) is denied', [403], commit_create('big-' + run, good_fields('A' * 30001)))
 f = good_fields(); f['extra'] = {'stringValue': 'x'}
 report('T5b extra field is denied', [403], commit_create('extra-' + run, f))
 f = good_fields(); f['iv'] = {'stringValue': 'short'}
@@ -81,9 +81,11 @@ try:
 except Exception as e: print('   parse error', e)
 # T7 listing the root collection must be denied
 report('T7 list /groups root is denied', [403], call('GET', f'{BASE}/groups?key={KEY}&pageSize=5'))
-# T8 key restriction (referrer)
-report('T8a request from another website is rejected', [403], call('GET', f'{BASE}/groups/{G}/games?key={KEY}&pageSize=1', referer='https://evil.example/'))
-report('T8b request without any Referer', [200, 403], call('GET', f'{BASE}/groups/{G}/games?key={KEY}&pageSize=1', referer=None))
+# T8 the API key is NOT checked by Firestore REST for rule-permitted requests (so a key restriction cannot protect it)
+report('T8a request with a made-up API key is still served (key not enforced)', [200], call('GET', f'{BASE}/groups/{G}/games?key=AIzaBOGUS&pageSize=1'))
+report('T8b request with no key and no referrer is still served', [200], call('GET', f'{BASE}/groups/{G}/games?pageSize=1', referer=None))
+report('T8c group id with an invalid character is denied (22 chars)', [403], commit_create('c-' + run, good_fields(), group='SPIKE.test0000000000001'))
+report('T8d too short game id is denied', [403], commit_create('x', good_fields()))
 # T9 CORS preflight and response headers
 st, txt, hdr, dt = call('OPTIONS', f'{BASE}:commit?key={KEY}', origin='https://josefjukldev.github.io',
     headers={'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type'}, referer=None)

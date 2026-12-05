@@ -51,7 +51,7 @@ groups/{groupId}/removed/{gameId}    { v: 1, iv, ct, createdAt }   // optional "
 ```
 - `gameId` is the game's UUID (reveals nothing). Documents are **create-only**: rules deny update and delete, which enforces immutability in the database itself.
 - `ct` = AES-256-GCM( deflate( compact bundle JSON ) ) with a fresh random 96-bit IV per document. The additional authenticated data is `v|groupId|gameId`, so a document cannot be moved to another group or id without failing decryption.
-- The plaintext is the Phase 1 **compact bundle** (game, review, turns without steps; place name only if the group's `includePlace` is on; never coordinates). Typical size 3-7 KB; the rules cap a document at 60 KB.
+- The plaintext is the Phase 1 **compact bundle** (game, review, turns without steps; place name only if the group's `includePlace` is on; never coordinates). Typical size 3-7 KB; the rules cap a document at 30 KB.
 - Visible to Google or anyone with the group id but not the key: group id, number of documents, timestamps, sizes, and IP addresses in Google's logs.
 
 ### 4.3 Client modules (`src/sync/`)
@@ -74,7 +74,7 @@ service cloud.firestore {
   match /databases/{db}/documents {
     match /groups/{gid}/games/{gameId} {
       allow get, list: if true;
-      allow create: if gid.size() == 22 && gameId.size() <= 40
+      allow create: if gid.matches('[A-Za-z0-9_-]{22}') && gameId.matches('[A-Za-z0-9-]{8,40}')
         && request.resource.data.keys().hasOnly(['v', 'iv', 'ct', 'createdAt'])
         && request.resource.data.v == 1
         && request.resource.data.iv is string && request.resource.data.iv.size() == 16
@@ -87,7 +87,7 @@ service cloud.firestore {
   }
 }
 ```
-The web API key is public by design; it is restricted to the app's address (HTTP referrer) and to the Firestore API only. Referrer restriction stops casual misuse from other websites, not a determined script, which is why the data is encrypted and the rules are create-only.
+**The API key does not protect Firestore here.** The spike showed that Firestore's REST API serves rule-permitted requests with a made-up key or with no key at all (section 11). So the app does not need to send a key, and protection rests on three things only: encryption (confidentiality), create-only rules with strict id and size checks (integrity), and the free quota failing closed (cost).
 
 ### 4.5 When syncing runs
 App start, after archiving a game, when the app returns to the foreground or the phone goes back online, and every 5 minutes while open. Each pull that finds nothing costs one read, so a device uses well under 300 reads per hour even if polling all day.
@@ -122,7 +122,7 @@ Data model additions: table `groups`; `Game.origin.groupId`; `Settings.groupDefa
 | Risk | Effect | Mitigation |
 |---|---|---|
 | Invite link leaks | A stranger can read (decrypt) and add games | Create a new group and re-invite; the old data stays but new games go to the new group |
-| Someone with the group id floods writes | Fills storage (1 GiB) or exhausts the daily 20K writes | 60 KB cap per document, create-only rules, referrer-restricted key; Spark fails closed (no bill); the app keeps working and Phase 1 sharing remains; App Check can be added later |
+| Anyone who knows the project id (it is in the public app code) floods writes into any group id | Fills storage (1 GiB) or exhausts the daily 20K writes: an availability problem for the free quota, **not** a data leak or tamper risk | Strict id and 30 KB size checks, create-only rules; Spark fails closed (no bill); the app keeps working offline and Phase 1 sharing remains; the owner watches the Usage tab and can clear junk in the console; **App Check** (attestation) and Firebase anonymous sign-in are hardening options, not verified here |
 | Google reads the data | Cannot: only ciphertext | Client-side AES-GCM; key only in the invite link fragment |
 | Metadata | Group id, timestamps, sizes, IPs | Stated in the in-app privacy note |
 | Key stored on the phone | Anyone with the unlocked phone can read the key | Same as the archive itself; stated in the note |
@@ -158,20 +158,24 @@ Run with `firebase/spike.py` against the live project, sending the app's address
 | Create with `commit`, precondition `exists: false` and server-time transform | **Pass** (about 0.6 s) |
 | Creating the same id again | **Pass**: `409 ALREADY_EXISTS` (so a retry is a harmless no-op) |
 | Overwrite and delete of an existing document | **Pass**: `403 PERMISSION_DENIED` (create-only works) |
-| Oversized ciphertext (over 60,000), extra field, wrong IV length, wrong version, client-supplied time, wrong group id length | **Pass**: all `403` |
+| Oversized ciphertext (over 30,000), extra field, wrong IV length, wrong version, client-supplied time, wrong group id length | **Pass**: all `403` |
 | `runQuery` with `createdAt > cursor`, ordered, paged | **Pass** (returns the stored document with the server timestamp) |
 | Listing `/groups` (all groups) | **Pass**: `403` |
 | Browser access (CORS): preflight and responses echo the caller's origin, allow `content-type`; also for `localhost` | **Pass** |
-| API key restricted to the app's address | **Not active yet**: a request with a foreign referrer was accepted. Apply section 5 of `docs/firebase-setup.md`, then rerun the spike; this check must then fail with 403 |
+| API key restriction (referrer) | **Has no effect on Firestore REST.** After the owner restricted the key correctly (referrers and APIs), a request with a made-up key, with no key, and with a foreign referrer were all served (200). The key is not needed or checked for rule-permitted calls. The app will not use it |
+| Rules v2 (strict group and game id formats, 30 KB cap) | Published and rechecked in the follow-up run (see section 11c) |
 
 Notes: round trips take 0.4 to 0.8 s from the test container. One test document remains (`groups/SPIKEtest0000000000001/games/spike-...`); the rules forbid deleting it from the app, so remove it in the console (Firestore > Data).
 
 ## 11b. Still open
-- Key restriction by referrer (owner step, then rerun the spike).
+- Hardening against quota flooding: App Check or anonymous sign-in (not verified; decide after the sync works).
 - Behaviour when the daily quota is exceeded (not exercised; expected: errors and no billing on Spark).
 - Whether TTL policies are available on the free plan (console check).
 - A test from a real browser page (the two-browser end-to-end test in phase 2b covers it).
 - Whether Firebase Hosting should serve the app at one stable address (owner decision 5).
+
+## 11c. Rules v2 recheck
+_To be filled in after the owner publishes the v2 rules (`firebase/firestore.rules`) and the spike is rerun._
 
 ## 12. Decisions still needed
 1. Approve amending non-negotiable 2 as in section 9.
