@@ -1,0 +1,35 @@
+// Draft rules for the Phase 2 group archive (see docs/proposals/phase2-group-archive-firestore.md).
+// Documents are create-only; contents are ciphertext. To be validated in the spike before real use.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // One encrypted game per document. Anyone who knows the (unguessable) group id can read and add.
+    match /groups/{groupId}/games/{gameId} {
+      allow get, list: if true;
+      allow create: if groupId.size() == 22
+        && gameId.size() <= 40
+        && request.resource.data.keys().hasOnly(['v', 'iv', 'ct', 'createdAt'])
+        && request.resource.data.v == 1
+        && request.resource.data.iv is string && request.resource.data.iv.size() == 16
+        && request.resource.data.ct is string && request.resource.data.ct.size() <= 60000
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // Optional "remove for everyone" markers (FR-617).
+    match /groups/{groupId}/removed/{gameId} {
+      allow get, list: if true;
+      allow create: if groupId.size() == 22
+        && gameId.size() <= 40
+        && request.resource.data.keys().hasOnly(['v', 'iv', 'ct', 'createdAt'])
+        && request.resource.data.v == 1
+        && request.resource.data.iv is string && request.resource.data.iv.size() == 16
+        && request.resource.data.ct is string && request.resource.data.ct.size() <= 2000
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // Everything else is denied by default (including listing /groups).
+  }
+}
