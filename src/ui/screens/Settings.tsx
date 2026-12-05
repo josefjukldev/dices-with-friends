@@ -148,6 +148,15 @@ export function Settings() {
           )}
         </section>
         <section>
+          <h2 className="eyebrow">{t('groups.title')}</h2>
+          <div className="card col">
+            <p className="muted">{t('groups.settingsNote')}</p>
+            <a className="btn btn-outline" href="#/groups">
+              {t('groups.open')}
+            </a>
+          </div>
+        </section>
+        <section>
           <h2 className="eyebrow">{t('set.names')}</h2>
           <div className="card col">
             <p className="muted">{t('set.namesNote')}</p>

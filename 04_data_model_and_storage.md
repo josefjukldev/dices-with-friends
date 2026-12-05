@@ -184,5 +184,8 @@ Import: validate with a Zod schema; show counts (new / already present / invalid
 ## 7b. Shared game bundle
 A shared game is the backup format with one game plus `bundleKind: 'game'`, `exportedBy` (random device id), `compact` (turn steps removed). Link form: `#/import/<payload>` where payload is `z` + base64url(deflate-raw(JSON)), or `j` + base64url(JSON) when the browser has no CompressionStream. Limits: 60 000 characters per link, 200 000 bytes after inflating (decompression-bomb guard), at most 100 games per file. Import validates the structure, strips coordinates and leftovers of a running game, bounds text lengths, sets `Game.origin` and never overwrites an existing id. New fields: `Game.origin`, `Settings.deviceId`, `Settings.nameAliases`.
 
+## 7c. Group archive (Phase 2)
+Dexie version 2 adds table `groups` (`id`): `{ id, name, key, createdAt, joinedAt, autoShare, includePlace, cursor?, syncedIds[], lastSyncAt?, lastError?, received }`. The key is stored raw so members can re-share the invite; groups are **not** part of backup files. `Game.origin.groupId` marks games received from a group. Cloud layout: `groups/{groupId}/games/{gameId}` with `{ v, iv, ct, createdAt }`, create-only (`firebase/firestore.rules`); `ct` is AES-256-GCM of the compact bundle with `1|groupId|gameId` as additional data. Details in `docs/proposals/phase2-group-archive-firestore.md`.
+
 ## 8. Privacy
 Location is stored only on the device. Exports contain location; the export dialog warns about this and offers "Exclude location".

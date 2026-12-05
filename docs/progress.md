@@ -12,8 +12,8 @@ Legend: [x] done and covered by an automated test or check, [~] done in the prot
 - [~] M6 Settings, i18n, backup, PWA, accessibility (see gaps)
 
 ## Quality checks run on this prototype
-- Unit tests: 122 passing (engine, review, storage, backup, store, i18n keys and plurals).
-- E2E (Playwright, Pixel 5 profile): 29 passing, including no-scroll fit checks, two-browser sharing tests, at four iPhone Chrome viewports, including crash recovery, offline, time mode, backup round trip, share (1080x1350 PNG, `navigator.share` mocked and fallback), location granted and denied.
+- Unit tests: 141 passing (engine, review, storage, backup, store, i18n keys and plurals).
+- E2E (Playwright, Pixel 5 profile): 38 passing, including no-scroll fit checks, two-browser sharing and group-sync tests, at four iPhone Chrome viewports, including crash recovery, offline, time mode, backup round trip, share (1080x1350 PNG, `navigator.share` mocked and fallback), location granted and denied.
 - axe (WCAG 2.1 A/AA) scans of 14 screens and sheets in light and dark: no violations.
 - Lighthouse (mobile, local preview): performance 98, accessibility 100, best practices 96. Installability is covered by the manifest and service worker, not by Lighthouse 12 (no PWA category).
 - First load: 449 KB JS, 139 KB gzipped.
@@ -64,7 +64,18 @@ Legend: [x] done and covered by an automated test or check, [~] done in the prot
 - [x] Possible-duplicate hint (FR-608) and merge player names for statistics (FR-609)
 - Tested: 16 bundle/import/duplicate/alias unit tests (including zip-bomb and tampered payloads), 5 two-browser e2e tests (link, file, paste, privacy, duplicates and aliases).
 - **Deviation from the proposal: no QR code.** Measured link sizes are about 1.7 KB for a tiny game and about 3.4 KB for a 4-player, 11-round game, too large for a reliably scannable QR code, and the extra library is not worth it. Link, copy and file cover the same need; the system share sheet gives nearby sharing.
-- Phase 2 (automatic encrypted group archive on Cloud Firestore, free Spark plan) is **designed, not implemented**: `docs/proposals/phase2-group-archive-firestore.md`. Decision recorded: Firestore chosen over Apps Script, Cloudflare, per-user Google Drive and Supabase. Needs the owner's Firebase project and an amendment of CLAUDE.md non-negotiable 2 before work starts.
+- Phase 2 (automatic encrypted group archive on Cloud Firestore, free Spark plan): see below.
+
+## Shared archive, Phase 2: group archive on Cloud Firestore (`docs/proposals/phase2-group-archive-firestore.md`)
+- [x] Groups with random id and key, invite link, create, join, leave, status, sync now (FR-610, 611, 615)
+- [x] Client-side AES-256-GCM encryption bound to group and game id; create-only upload; pull and merge by id (FR-612, 613)
+- [x] Automatic sync on start, after archiving, on foreground/online and every 5 minutes; calm offline, quota and error states (FR-614)
+- [x] No Firestore request without a group (FR-616); CSP and CLAUDE.md rule updated
+- [ ] FR-617 remove for everyone: deferred
+- Backend: Firebase project `dices-with-friends` (EU), rules v2 in `firebase/firestore.rules`, no API key used. Spike and live results in the proposal.
+- Tested: 19 sync unit tests (crypto, tamper and AAD binding, invite parsing, REST request shapes with mocked network, two-device engine, DB upgrade v1 to v2), 5 live tests against the real project (`npm run test:live`; they leave a few `LIVEtest...` documents that the rules do not let the app delete), 9 browser tests with a fake Firestore (two phones, privacy of the wire data, no requests without a group, errors and quota, leave, manual add, accessibility light and dark).
+- Decisions applied (defaults confirmed by "proceed"): creator and joiner auto-share on, place name off, existing games not shared unless chosen, max 3 groups, no remove-for-everyone at launch.
+- Open: App Check or sign-in against quota flooding (not needed for a friend group), TTL clean-up on the free plan, a manual two-phone test on the real address.
 
 ## Deviations from the design package (all deliberate)
 - **Styling:** plain CSS with variables (`src/styles.css`) instead of Tailwind. ESLint (with the engine-purity rule) and Prettier are set up: `npm run lint`, `npm run format`.

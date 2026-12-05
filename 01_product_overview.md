@@ -21,6 +21,7 @@ Players currently note scores on a piece of cardboard: per-throw tallies, a mini
 - Archive list and detail with review, player style assessment, shareable image.
 - Optional location capture, local persistence, offline use, installable PWA, cs/en UI.
 - JSON export/import of the archive (backup).
+- Sharing games with the other players: link or file (Phase 1) and an optional automatic, end-to-end encrypted group archive on Cloud Firestore (Phase 2).
 
 ### Out of scope (v1)
 - Networked multiplayer, accounts, cloud sync, leaderboards across devices.

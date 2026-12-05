@@ -32,6 +32,7 @@ src/
     share/              ShareCard.tsx  renderImage.ts
   i18n/                 cs.json  en.json  index.ts
   platform/             geolocation.ts  wakeLock.ts  haptics.ts  share.ts
+  sync/                 crypto.ts  invite.ts  adapter.ts  firestoreRest.ts  memoryAdapter.ts  engine.ts  config.ts   (Phase 2 group archive)
   app/                  App.tsx  routes.tsx  ErrorBoundary.tsx
 tests/                  unit/  component/  e2e/  fixtures/
 docs/                   progress.md
@@ -67,7 +68,7 @@ public/                 icons, manifest assets
 - Lighthouse (mobile): Performance ≥ 90, Accessibility ≥ 90, PWA installable.
 
 ## 7. Security and privacy
-No backend, no third-party scripts, no tracking. CSP `default-src 'self'`; `img-src 'self' data: blob:`. Sanitise all user text (React escapes by default). Location and data never leave the device except through an explicit share/export action by the user.
+No backend of our own, no third-party scripts, no tracking. Optional group sync talks to Cloud Firestore over REST (CSP `connect-src` allows `https://firestore.googleapis.com`) and only after the user has a group; the API key is neither needed nor sent. CSP `default-src 'self'`; `img-src 'self' data: blob:`. Sanitise all user text (React escapes by default). Location and data never leave the device except through an explicit share/export action by the user.
 
 ## 8. Build, run, deploy
 ```

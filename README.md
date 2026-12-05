@@ -8,7 +8,8 @@ The repository started as a design package (the numbered Markdown files). It now
 ```
 npm install
 npm run dev          # http://localhost:5173
-npm test             # unit tests: engine, review, storage, backup, i18n
+npm test             # unit tests: engine, review, storage, backup, sync, i18n
+npm run test:live    # live checks against the real Firestore project (needs network)
 npm run test:e2e     # Playwright on a Pixel 5 profile (builds and previews the app)
 npm run lint         # ESLint (the engine may not import UI, storage or browser APIs)
 npm run build        # type-check + production build into dist/
@@ -23,6 +24,7 @@ In a restricted environment point Playwright at an installed Chromium with `CHRO
 - Live scoreboard and history with editing of past turns (recomputed and flagged "edited"), timer with pause, final round, end game now.
 - Final results with ties, then Archive (review, awards, player styles, chart, share image) or Forget.
 - Share a game with the other players (link or file) and add games others sent you; the same game is never added twice;
+- Optional group archive: an encrypted, automatic sync of archived games between phones through Cloud Firestore (no accounts, no server of ours);
 - Archive search, player and date filters, rename, delete; PNG share image (1080x1350) via Web Share, download or copy.
 - Settings: Czech / English, theme, sound, vibration, backup export and import with preview, reset.
 - Installable PWA that works offline; the game is saved after every action and restored after a reload.

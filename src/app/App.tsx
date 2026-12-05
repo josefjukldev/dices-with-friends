@@ -17,6 +17,10 @@ import { Final } from '../ui/screens/Final';
 import { Archive } from '../ui/screens/Archive';
 import { GameDetail } from '../ui/screens/GameDetail';
 import { ImportScreen } from '../ui/screens/ImportScreen';
+import { Groups } from '../ui/screens/Groups';
+import { Join } from '../ui/screens/Join';
+import { useSync } from '../state/syncStore';
+import { SYNC_INTERVAL_MS } from '../sync/config';
 import { Settings } from '../ui/screens/Settings';
 import { Stats } from '../ui/screens/Stats';
 import { LiveBoard } from '../ui/screens/LiveBoard';
@@ -71,6 +75,25 @@ export function App() {
     document.documentElement.lang = lang;
   }, [lang]);
 
+  // group archive: sync on start, when the app comes back or goes online, and every few minutes while open.
+  // Without a group nothing here touches the network.
+  const notice = useSync((s) => s.notice);
+  useEffect(() => {
+    if (!ready) return;
+    const run = () => {
+      if (document.visibilityState === 'visible' && navigator.onLine !== false) void useSync.getState().syncAll();
+    };
+    run();
+    const timer = setInterval(run, SYNC_INTERVAL_MS);
+    document.addEventListener('visibilitychange', run);
+    window.addEventListener('online', run);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', run);
+      window.removeEventListener('online', run);
+    };
+  }, [ready]);
+
   if (!ready) return <div className="screen" aria-busy="true" />;
   const withSide = !!game && active && ['turn', 'handover', 'confirm'].includes(route.name);
   let screen;
@@ -98,6 +121,12 @@ export function App() {
       break;
     case 'game':
       screen = route.arg ? <GameDetail id={route.arg} fresh={route.sub === 'new'} /> : <Archive />;
+      break;
+    case 'groups':
+      screen = <Groups />;
+      break;
+    case 'join':
+      screen = <Join arg={route.arg} />;
       break;
     case 'import':
       screen = <ImportScreen payload={route.arg} />;
@@ -128,6 +157,14 @@ export function App() {
               </button>
             )}
           </span>
+        </div>
+      )}
+      {notice && (
+        <div className="banner banner-ok sticky" role="status">
+          {t('sync.received', { n: notice.n, name: notice.name })}
+          <button type="button" className="icon-btn" aria-label={t('common.close')} onClick={() => useSync.getState().dismissNotice()}>
+            ✕
+          </button>
         </div>
       )}
       {needRefresh && !game?.activeTurn?.started && (

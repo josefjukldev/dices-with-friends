@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ConfirmDialog, PlayerBadge } from '../components';
 import { useGame } from '../../state/gameStore';
+import { useSync } from '../../state/syncStore';
 import { useT } from '../../i18n';
 import { useFmt } from '../format';
 import { navigate } from '../router';
@@ -70,7 +71,10 @@ export function Final() {
             setBusy(true);
             const id = await archive();
             setBusy(false);
-            if (id) navigate(`game/${id}/new`);
+            if (id) {
+              void useSync.getState().syncAll(true);
+              navigate(`game/${id}/new`);
+            }
           }}
         >
           {t('final.archive')}

@@ -280,15 +280,13 @@ describe('database upgrade', () => {
   it('opens a version 1 database, keeps its games and adds the groups table', async () => {
     const name = 'migrate-' + n++;
     const old = new Dexie(name);
-    old
-      .version(1)
-      .stores({
-        players: 'id, name, lastUsedAt',
-        games: 'id, status, createdAt, name',
-        turns: 'id, gameId, [gameId+index], playerId',
-        presets: 'id, name',
-        settings: 'id'
-      });
+    old.version(1).stores({
+      players: 'id, name, lastUsedAt',
+      games: 'id, status, createdAt, name',
+      turns: 'id, gameId, [gameId+index], playerId',
+      presets: 'id, name',
+      settings: 'id'
+    });
     const { game } = archivedFixture('old-game');
     await old.table('games').put(game);
     old.close();

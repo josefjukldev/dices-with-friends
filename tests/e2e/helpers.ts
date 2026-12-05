@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import type { Page } from '@playwright/test';
+import type { Browser, Page } from '@playwright/test';
 
 export async function fresh(page: Page, lang: 'en' | 'cs' = 'en') {
   await page.goto('/');
@@ -55,4 +55,36 @@ export async function bankTurn(page: Page, picks: string[]) {
   for (const p of picks) await page.getByRole('button', { name: new RegExp(`^${p.replace(/[+×]/g, (c) => '\\' + c)} \\+`) }).click();
   await page.getByRole('button', { name: /^BANK/ }).click();
   await page.getByRole('button', { name: /Confirm & pass/ }).click();
+}
+
+export async function newDevice(browser: Browser) {
+  const ctx = await browser.newContext({ viewport: { width: 393, height: 740 }, acceptDownloads: true });
+  const page = await ctx.newPage();
+  await fresh(page);
+  return { ctx, page };
+}
+
+/** Plays and archives a 2-player game on `page`; leaves it on the game detail with the send prompt. */
+export async function archiveGame(page: Page, opts: { place?: string } = {}) {
+  await page.evaluate(() => (location.hash = '#/'));
+  await page.getByRole('button', { name: 'New game' }).click();
+  await page.getByRole('textbox', { name: 'Player 1 name' }).fill('Ann');
+  await page.getByRole('textbox', { name: 'Player 2 name' }).fill('Bob');
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByRole('button', { name: /^Custom$/ }).click();
+  await page.locator('input[inputmode="numeric"]').fill('1000');
+  if (opts.place) {
+    await page.getByRole('switch', { name: /Save location/ }).click();
+    await page.getByRole('textbox', { name: /Place name/ }).fill(opts.place);
+  }
+  await page.getByRole('button', { name: 'Start game' }).click();
+  await startTurn(page);
+  await quick(page);
+  await page.getByRole('button', { name: /^3×1 \+/ }).click();
+  await page.getByRole('button', { name: /^1 \+/ }).click();
+  await page.getByRole('button', { name: /^BANK/ }).click();
+  await page.getByRole('button', { name: /Confirm & pass/ }).click();
+  await bankTurn(page, ['3×4', '1']);
+  await page.getByRole('button', { name: 'Archive game' }).click();
+  await expect(page.getByText(/wins by/)).toBeVisible();
 }

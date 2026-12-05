@@ -14,7 +14,8 @@
     "package": "bash scripts/package-static.sh",
     "lint": "eslint .",
     "format": "prettier --write src tests scripts",
-    "format:check": "prettier --check src tests"
+    "format:check": "prettier --check src tests",
+    "test:live": "vitest run --config vitest.live.config.ts"
   },
   "dependencies": {
     "dexie": "^4.4.6",
@@ -39,6 +40,7 @@
     "prettier": "^3.9.10",
     "typescript": "5.9",
     "typescript-eslint": "^8.71.2",
+    "undici": "^8.14.1",
     "vite": "^8.3.4",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.0.5"
