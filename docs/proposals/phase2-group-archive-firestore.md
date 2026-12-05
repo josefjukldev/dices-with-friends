@@ -1,6 +1,6 @@
 # Phase 2: automatic group archive on Cloud Firestore (free Spark plan)
 
-Status: **designed, decision taken (Firestore), not implemented.** Builds on Phase 1 (`shared-archive.md`).
+Status: **implemented** on branch `feat/group-sync` (decision: Firestore). Builds on Phase 1 (`shared-archive.md`). FR-617 deferred.
 Facts about quotas below were read from the official pages on 2026-12-05. The first spike has run (results in section 11); what is still open is in section 11b.
 
 ## 1. Decision and summary
@@ -175,7 +175,7 @@ Notes: round trips take 0.4 to 0.8 s from the test container. One test document 
 - Whether Firebase Hosting should serve the app at one stable address (owner decision 5).
 
 ## 11c. Rules v2 recheck
-_To be filled in after the owner publishes the v2 rules (`firebase/firestore.rules`) and the spike is rerun._
+Rules v2 are live. The spike was rerun on 2026-12-05 and all checks pass, including the new ones: a group id with an invalid character and a too short game id are refused (403), and a 30,001 character ciphertext is refused. A live test of the real sync code (`npm run test:live`) also passes: phone A uploads, phone B receives and decrypts the game, a second sync changes nothing, a repeated push is a no-op, a stranger's key reads nothing, invalid ids are denied.
 
 ## 12. Decisions still needed
 1. Approve amending non-negotiable 2 as in section 9.

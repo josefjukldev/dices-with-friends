@@ -39,6 +39,10 @@ describe('i18n', () => {
     for (const a of ['winner', 'biggestTurn', 'mostHotDice', 'bustedMost', 'mostConsistent', 'bestComeback', 'closestFinish'])
       expect(en[`award.${a}.title`]).toBeTruthy();
     for (const h of ['wins', 'photo', 'comebackShort', 'tie']) expect(cs[`headline.${h}`]).toBeTruthy();
+    for (const k of ['network', 'denied', 'quota', 'unexpected']) {
+      expect(en[`groups.error.${k}`]).toBeTruthy();
+      expect(cs[`groups.error.${k}`]).toBeTruthy();
+    }
   });
 });
 

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { FarkleDb, useDatabase } from '../../src/storage/db';
+import { FarkleDb, swapDatabase } from '../../src/storage/db';
 import * as repo from '../../src/storage/repo';
 import {
   buildBundle,
@@ -20,7 +20,7 @@ import { findDuplicateHints, aggregatePlayers } from '../../src/review/crossGame
 import type { Game, Turn } from '../../src/storage/types';
 
 let n = 0;
-beforeEach(() => useDatabase(new FarkleDb('bundle-' + n++)));
+beforeEach(() => swapDatabase(new FarkleDb('bundle-' + n++)));
 
 function archivedFixture(id: string, names = ['Ann', 'Bob', 'Cy', 'Dee'], rounds = 11) {
   const specs = Array.from({ length: rounds }, (_, r) =>

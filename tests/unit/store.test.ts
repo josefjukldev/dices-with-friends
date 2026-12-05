@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { FarkleDb, useDatabase } from '../../src/storage/db';
+import { FarkleDb, swapDatabase } from '../../src/storage/db';
 import { getActiveGame, getTurns } from '../../src/storage/repo';
 import { useGame } from '../../src/state/gameStore';
 import { HOUSE_RULES } from '../../src/engine/presets';
 
 let n = 0;
 beforeEach(async () => {
-  useDatabase(new FarkleDb('store-' + n++));
+  swapDatabase(new FarkleDb('store-' + n++));
   useGame.setState({ game: undefined, turns: [], error: undefined });
   await useGame.getState().createGame({
     name: 'T',

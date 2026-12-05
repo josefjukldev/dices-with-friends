@@ -5,7 +5,7 @@ Build the **Dices with Friends** PWA (a Farkle scorekeeper) exactly as specified
 
 ## Non-negotiables
 1. **Pure rules engine.** All scoring and turn logic lives in `src/engine/` as pure TypeScript functions with no React, no DOM, no storage imports. 100% unit-tested before any UI is built.
-2. **Local-first.** No server, no analytics, no third-party network calls at runtime (Geolocation and Web Share APIs are the only browser features touching outside data, both user-triggered).
+2. **Local-first.** No server of our own, no analytics, no third-party scripts. The app works fully offline and without any network. The only network calls are: user-triggered sharing (Web Share, the share link or file), the optional Geolocation lookup, and, **only after the user has created or joined a group**, encrypted sync of archived games with Cloud Firestore (`src/sync/`, project `dices-with-friends`). Without a group the app makes no Firestore request. Game data is encrypted on the device before upload (see `docs/proposals/phase2-group-archive-firestore.md`).
 3. **Never lose a game.** Persist after every recorded action. Reopening the app resumes an unfinished game.
 4. **Mobile first.** Design for 360x640 px upward; every primary action reachable by thumb; touch targets at least 48x48 px.
 5. **Rules are data.** No hard-coded score numbers outside `src/engine/presets.ts`.

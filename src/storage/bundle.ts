@@ -55,13 +55,13 @@ export function buildBundle(game: Game, turns: Turn[], opts: BuildOptions, now =
 
 // ---- link payload: 'z' + base64url(deflate-raw(JSON)), or 'j' + base64url(JSON) without CompressionStream ----
 
-const toBase64Url = (bytes: Uint8Array): string => {
+export const toBase64Url = (bytes: Uint8Array): string => {
   let bin = '';
   for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 };
 
-const fromBase64Url = (s: string): Uint8Array => {
+export const fromBase64Url = (s: string): Uint8Array => {
   const b64 = s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (s.length % 4)) % 4);
   const bin = atob(b64);
   const out = new Uint8Array(bin.length);
@@ -71,33 +71,20 @@ const fromBase64Url = (s: string): Uint8Array => {
 
 export const compressionSupported = (): boolean => typeof CompressionStream !== 'undefined' && typeof DecompressionStream !== 'undefined';
 
-export async function encodePayload(bundle: GameBundle): Promise<string> {
-  const bytes = new TextEncoder().encode(JSON.stringify(bundle));
-  if (!compressionSupported()) return 'j' + toBase64Url(bytes);
+/** Deflate (raw) a text. Needs CompressionStream; callers check `compressionSupported()` first. */
+export async function compressText(text: string): Promise<Uint8Array> {
   const cs = new CompressionStream('deflate-raw');
   const writer = cs.writable.getWriter();
-  void writer.write(bytes as BufferSource);
+  void writer.write(new TextEncoder().encode(text) as BufferSource);
   void writer.close();
-  const out = new Uint8Array(await new Response(cs.readable).arrayBuffer());
-  return 'z' + toBase64Url(out);
+  return new Uint8Array(await new Response(cs.readable).arrayBuffer());
 }
 
-export type DecodeError = 'too-large' | 'bad-format' | 'unsupported';
-
-/** Returns the JSON text of the bundle, or an error. Inflating stops at MAX_DECODED_BYTES (zip-bomb guard). */
-export async function decodePayload(payload: string): Promise<{ ok: true; text: string } | { ok: false; error: DecodeError }> {
-  if (payload.length < 2 || payload.length > MAX_PAYLOAD_CHARS || !/^[A-Za-z0-9_-]+$/.test(payload)) {
-    return { ok: false, error: payload.length > MAX_PAYLOAD_CHARS ? 'too-large' : 'bad-format' };
-  }
+/** Inflates raw deflate data to text, stopping at MAX_DECODED_BYTES (decompression-bomb guard). */
+export async function decompressToText(
+  raw: Uint8Array
+): Promise<{ ok: true; text: string } | { ok: false; error: 'too-large' | 'bad-format' }> {
   try {
-    const kind = payload[0];
-    const raw = fromBase64Url(payload.slice(1));
-    if (kind === 'j') {
-      if (raw.length > MAX_DECODED_BYTES) return { ok: false, error: 'too-large' };
-      return { ok: true, text: new TextDecoder().decode(raw) };
-    }
-    if (kind !== 'z') return { ok: false, error: 'bad-format' };
-    if (!compressionSupported()) return { ok: false, error: 'unsupported' };
     const ds = new DecompressionStream('deflate-raw');
     const writer = ds.writable.getWriter();
     writer.write(raw as BufferSource).catch(() => undefined);
@@ -122,6 +109,34 @@ export async function decodePayload(payload: string): Promise<{ ok: true; text: 
       off += c.length;
     }
     return { ok: true, text: new TextDecoder().decode(all) };
+  } catch {
+    return { ok: false, error: 'bad-format' };
+  }
+}
+
+export async function encodePayload(bundle: GameBundle): Promise<string> {
+  const json = JSON.stringify(bundle);
+  if (!compressionSupported()) return 'j' + toBase64Url(new TextEncoder().encode(json));
+  return 'z' + toBase64Url(await compressText(json));
+}
+
+export type DecodeError = 'too-large' | 'bad-format' | 'unsupported';
+
+/** Returns the JSON text of the bundle, or an error. Inflating stops at MAX_DECODED_BYTES (zip-bomb guard). */
+export async function decodePayload(payload: string): Promise<{ ok: true; text: string } | { ok: false; error: DecodeError }> {
+  if (payload.length < 2 || payload.length > MAX_PAYLOAD_CHARS || !/^[A-Za-z0-9_-]+$/.test(payload)) {
+    return { ok: false, error: payload.length > MAX_PAYLOAD_CHARS ? 'too-large' : 'bad-format' };
+  }
+  try {
+    const kind = payload[0];
+    const raw = fromBase64Url(payload.slice(1));
+    if (kind === 'j') {
+      if (raw.length > MAX_DECODED_BYTES) return { ok: false, error: 'too-large' };
+      return { ok: true, text: new TextDecoder().decode(raw) };
+    }
+    if (kind !== 'z') return { ok: false, error: 'bad-format' };
+    if (!compressionSupported()) return { ok: false, error: 'unsupported' };
+    return await decompressToText(raw);
   } catch {
     return { ok: false, error: 'bad-format' };
   }
@@ -181,7 +196,7 @@ function validGame(g: unknown): g is Game {
 }
 
 /** Cleans a game that comes from another device: no coordinates, bounded text, no leftovers of a running game. */
-function sanitize(g: Game, exportedBy: string | undefined, now: number): Game {
+function sanitize(g: Game, exportedBy: string | undefined, now: number, groupId?: string): Game {
   return {
     ...g,
     name: clip(g.name, 60),
@@ -190,7 +205,7 @@ function sanitize(g: Game, exportedBy: string | undefined, now: number): Game {
     location: undefined,
     activeTurn: undefined,
     timer: undefined,
-    origin: { deviceId: clip(exportedBy ?? 'unknown', 64), importedAt: now }
+    origin: { deviceId: clip(exportedBy ?? 'unknown', 64), importedAt: now, ...(groupId ? { groupId } : {}) }
   };
 }
 
@@ -236,10 +251,10 @@ export async function inspectBundle(text: string): Promise<BundlePreview> {
 }
 
 /** Adds the games that are not in the archive yet. Never overwrites or deletes. Returns the ids that were added. */
-export async function importBundle(text: string, now = Date.now()): Promise<string[]> {
+export async function importBundle(text: string, now = Date.now(), groupId?: string): Promise<string[]> {
   const p = await parse(text);
   if ('error' in p) return [];
-  const games = p.fresh.map((g) => sanitize(g, p.exportedBy, now));
+  const games = p.fresh.map((g) => sanitize(g, p.exportedBy, now, groupId));
   const ids = new Set(games.map((g) => g.id));
   const turns = p.turns.filter((t) => ids.has(t?.gameId)).slice(0, 20000);
   await db.transaction('rw', [db.games, db.turns], async () => {

@@ -1,6 +1,6 @@
 import { db } from './db';
 import { DEFAULT_SETTINGS } from './types';
-import type { Game, Player, Preset, Settings, Turn } from './types';
+import type { Game, Group, Player, Preset, Settings, Turn } from './types';
 import type { GameResult } from './types';
 import type { GameReview } from '../review/types';
 
@@ -102,8 +102,8 @@ export async function savePreset(p: Preset): Promise<void> {
 }
 
 export async function resetAll(): Promise<void> {
-  await db.transaction('rw', [db.games, db.turns, db.players, db.presets, db.settings], async () => {
-    await Promise.all([db.games.clear(), db.turns.clear(), db.players.clear(), db.presets.clear(), db.settings.clear()]);
+  await db.transaction('rw', [db.games, db.turns, db.players, db.presets, db.settings, db.groups], async () => {
+    await Promise.all([db.games.clear(), db.turns.clear(), db.players.clear(), db.presets.clear(), db.settings.clear(), db.groups.clear()]);
   });
 }
 
@@ -114,4 +114,21 @@ export async function getDeviceId(): Promise<string> {
   const deviceId = crypto.randomUUID();
   await saveSettings({ ...s, deviceId });
   return deviceId;
+}
+
+export async function listGroups(): Promise<Group[]> {
+  return (await db.groups.toArray()).sort((a, b) => a.createdAt - b.createdAt);
+}
+
+export async function getGroup(id: string): Promise<Group | undefined> {
+  return db.groups.get(id);
+}
+
+export async function saveGroup(g: Group): Promise<void> {
+  await db.groups.put(g);
+}
+
+/** Leaves a group on this device: the key is deleted here; documents already in the cloud stay. */
+export async function deleteGroup(id: string): Promise<void> {
+  await db.groups.delete(id);
 }

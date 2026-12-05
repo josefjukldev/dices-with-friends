@@ -74,6 +74,14 @@ Each requirement has an ID used in tests (`08_test_plan_and_acceptance.md`).
 | FR-607 | **Add a shared game:** opening a link, choosing a file or pasting a link shows a preview (name, date, players, winner, turns) and adds the game only after confirmation. Games are merged by id: a game that is already present is skipped and nothing is overwritten. Imported games are labelled "shared with you" and sanitised (no coordinates, bounded text). | M |
 | FR-608 | **Possible duplicates:** archived games with the same players started within 4 hours of each other (different ids) are flagged in the Archive; no automatic merging. | S |
 | FR-609 | **Merge player names:** Settings lets the user count one spelling as another in the statistics (alias table); games are not changed. | S |
+| FR-610 | **Create a group** (Settings > Group archive): random id and key, invite link; options "share my new games" (default on), "include the place name" (default off) and "also share my existing games" (default off). Up to 3 groups per device. | M |
+| FR-611 | **Join a group** from an invite link or a pasted link, with a confirmation screen; the same options as FR-610. | M |
+| FR-612 | Archived games of a group with auto-share are compressed, encrypted on the device (AES-256-GCM) and uploaded create-only; coordinates never; place name only if enabled. A game can also be added to a group by hand from Send to players. | M |
+| FR-613 | New games of the group are pulled, decrypted, validated and merged by id without overwriting; a banner tells how many arrived; unreadable documents are skipped. | M |
+| FR-614 | Sync runs on start, after archiving, when the app is shown again or the phone is online again, and every 5 minutes while open; it never blocks the UI; failures (offline, daily limit, refused) show a calm status and retry. | M |
+| FR-615 | Group status: last sync, games received, Sync now, Invite again, Leave group (deletes the key on this phone), "Invite leaked? New group". | M |
+| FR-616 | Without a group the app makes no network request to Firestore. | M |
+| FR-617 | Remove a game for everyone with a tombstone document. **Not implemented** (deferred). | C |
 | FR-605 | Cross-game player statistics page (games, wins, win rate, average turn score, bust rate) based on the archive. | C |
 
 ## 7. Persistence, settings, platform

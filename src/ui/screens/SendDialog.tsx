@@ -4,6 +4,7 @@ import { buildBundle, encodePayload, linkFor } from '../../storage/bundle';
 import { getDeviceId, getTurns } from '../../storage/repo';
 import type { Game } from '../../storage/types';
 import { downloadBlob } from '../../platform/share';
+import { useSync } from '../../state/syncStore';
 import { useT } from '../../i18n';
 
 const safeName = (s: string) => s.replace(/[^\p{L}\p{N}_-]+/gu, '_').slice(0, 40) || 'game';
@@ -16,6 +17,8 @@ export function SendDialog({ game, onClose }: { game: Game; onClose: () => void 
   const [link, setLink] = useState('');
   const [json, setJson] = useState('');
   const [msg, setMsg] = useState('');
+  const groups = useSync((s) => s.groups);
+  const shareGame = useSync((s) => s.shareGame);
 
   useEffect(() => {
     let alive = true;
@@ -80,6 +83,23 @@ export function SendDialog({ game, onClose }: { game: Game; onClose: () => void 
         <input readOnly value={link} aria-label={t('send.link')} onFocus={(e) => e.currentTarget.select()} />
         <small className="muted">{t('send.length', { n: link.length })}</small>
       </label>
+      {groups.length > 0 && (
+        <div className="stack">
+          <span className="eyebrow">{t('send.toGroup')}</span>
+          {groups.map((g) => (
+            <button
+              key={g.id}
+              type="button"
+              className="btn btn-outline"
+              onClick={async () =>
+                setMsg((await shareGame(g.id, game)) === 'ok' ? t('send.groupDone', { name: g.name }) : t('send.groupFailed'))
+              }
+            >
+              {t('send.addToGroup', { name: g.name })}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="stack">
         <button type="button" className="btn btn-primary" disabled={!link} onClick={shareLink}>
           {t('send.shareLink')}

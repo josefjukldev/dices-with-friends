@@ -1,0 +1,306 @@
+// @vitest-environment node
+/* eslint-disable @typescript-eslint/no-explicit-any -- loose JSON bodies in request assertions */
+import 'fake-indexeddb/auto';
+import Dexie from 'dexie';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { FarkleDb, swapDatabase } from '../../src/storage/db';
+import * as repo from '../../src/storage/repo';
+import { decryptGame, encryptGame, newGroupCredentials, packText, unpackText } from '../../src/sync/crypto';
+import { inviteLink, parseInvite } from '../../src/sync/invite';
+import { SyncError } from '../../src/sync/adapter';
+import { createFirestoreAdapter } from '../../src/sync/firestoreRest';
+import { createMemoryAdapter } from '../../src/sync/memoryAdapter';
+import { syncGroup } from '../../src/sync/engine';
+import { archivedFixture } from '../fixtures/archived';
+import type { Group } from '../../src/storage/types';
+
+let n = 0;
+const device = () => swapDatabase(new FarkleDb('sync-' + n++));
+beforeEach(() => device());
+
+const mkGroup = (over: Partial<Group> = {}): Group => ({
+  ...newGroupCredentials(),
+  name: 'Friday group',
+  createdAt: 1,
+  joinedAt: 1,
+  autoShare: true,
+  includePlace: false,
+  syncedIds: [],
+  received: 0,
+  ...over
+});
+
+async function saveArchived(id: string, at: number) {
+  const { game, turns } = archivedFixture(id, ['Ann', 'Bob'], 4, at);
+  await repo.saveGame(game);
+  for (const t of turns) await repo.appendTurn(game, { ...t, id: id + t.id });
+  return game;
+}
+
+describe('crypto', () => {
+  const g = newGroupCredentials();
+  it('creates a 22 character id and a 43 character key (base64url)', () => {
+    expect(g.id).toMatch(/^[A-Za-z0-9_-]{22}$/);
+    expect(g.key).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(newGroupCredentials().key).not.toBe(g.key);
+  });
+  it('round-trips and uses a 16 character IV, fresh each time', async () => {
+    const plain = new TextEncoder().encode('hello 🎲');
+    const a = await encryptGame(g, 'game-1', plain);
+    const b = await encryptGame(g, 'game-1', plain);
+    expect(a.iv).toMatch(/^[A-Za-z0-9_-]{16}$/);
+    expect(a.iv).not.toBe(b.iv);
+    expect(a.ct).not.toBe(b.ct);
+    expect(new TextDecoder().decode(await decryptGame(g, 'game-1', a.iv, a.ct))).toBe('hello 🎲');
+  });
+  it('fails for a wrong key, a wrong group, a wrong game id or tampered data', async () => {
+    const e = await encryptGame(g, 'game-1', new Uint8Array([1, 2, 3, 4]));
+    await expect(decryptGame({ ...g, key: newGroupCredentials().key }, 'game-1', e.iv, e.ct)).rejects.toBeTruthy();
+    await expect(decryptGame({ ...g, id: newGroupCredentials().id }, 'game-1', e.iv, e.ct)).rejects.toBeTruthy();
+    await expect(decryptGame(g, 'game-2', e.iv, e.ct)).rejects.toBeTruthy();
+    const flipped = e.ct.slice(0, -2) + (e.ct.endsWith('AA') ? 'BB' : 'AA');
+    await expect(decryptGame(g, 'game-1', e.iv, flipped)).rejects.toBeTruthy();
+  });
+  it('packs text with compression and unpacks it', async () => {
+    const text = JSON.stringify({ a: 'x'.repeat(5000) });
+    const packed = await packText(text);
+    expect(packed.length).toBeLessThan(500);
+    expect(await unpackText(packed)).toBe(text);
+    await expect(unpackText(new Uint8Array([9, 1, 2]))).rejects.toBeTruthy();
+  });
+});
+
+describe('invite links', () => {
+  const g = newGroupCredentials();
+  it('round-trips with the group name', () => {
+    const link = inviteLink({ ...g, name: 'Páteční hráči & friends' }, 'https://h/app/');
+    expect(link.startsWith('https://h/app/#/join/')).toBe(true);
+    expect(parseInvite(link)).toEqual({ ...g, name: 'Páteční hráči & friends' });
+  });
+  it('accepts the route part, the bare id.key and rejects junk', () => {
+    expect(parseInvite(`#/join/${g.id}.${g.key}`)).toMatchObject({ id: g.id, key: g.key, name: '' });
+    expect(parseInvite(`${g.id}.${g.key}`)).toMatchObject({ id: g.id });
+    expect(parseInvite('hello')).toBeNull();
+    expect(parseInvite(`${g.id}.short`)).toBeNull();
+    expect(parseInvite(`#/join/${g.id}.${g.key}?n=%E0%A4%A`)).toMatchObject({ name: '' });
+  });
+});
+
+describe('Firestore REST adapter (mocked network)', () => {
+  const res = (status: number, body: unknown = {}) => new Response(JSON.stringify(body), { status });
+  const mk = (handler: (url: string, init: RequestInit) => Response | Promise<Response>) => {
+    const calls: { url: string; body: Record<string, any> }[] = [];
+    const f = (async (url: string, init: RequestInit) => {
+      calls.push({ url, body: JSON.parse(String(init.body)) });
+      return handler(url, init);
+    }) as unknown as typeof fetch;
+    return { adapter: createFirestoreAdapter('proj-x', f), calls };
+  };
+  const doc = (id: string, createdAt: string) => ({
+    document: {
+      name: `projects/proj-x/databases/(default)/documents/groups/G/games/${id}`,
+      fields: { v: { integerValue: '1' }, iv: { stringValue: 'IV' }, ct: { stringValue: 'CT' }, createdAt: { timestampValue: createdAt } }
+    }
+  });
+
+  it('pushes with a create-only precondition and server time', async () => {
+    const { adapter, calls } = mk(() => res(200));
+    expect(await adapter.push('GROUP', { id: 'game-1', iv: 'iv', ct: 'ct' })).toBe('created');
+    expect(calls[0].url).toBe('https://firestore.googleapis.com/v1/projects/proj-x/databases/(default)/documents:commit');
+    const w = calls[0].body.writes[0];
+    expect(w.update.name).toBe('projects/proj-x/databases/(default)/documents/groups/GROUP/games/game-1');
+    expect(w.currentDocument).toEqual({ exists: false });
+    expect(w.updateTransforms).toEqual([{ fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' }]);
+    expect(Object.keys(w.update.fields).sort()).toEqual(['ct', 'iv', 'v']);
+    expect(JSON.stringify(calls[0].body)).not.toContain('key=');
+  });
+  it('treats 409 as already there and maps errors', async () => {
+    expect(await mk(() => res(409)).adapter.push('G', { id: 'a', iv: 'i', ct: 'c' })).toBe('exists');
+    await expect(mk(() => res(403)).adapter.push('G', { id: 'a', iv: 'i', ct: 'c' })).rejects.toMatchObject({ kind: 'denied' });
+    await expect(mk(() => res(429)).adapter.push('G', { id: 'a', iv: 'i', ct: 'c' })).rejects.toMatchObject({ kind: 'quota' });
+    await expect(mk(() => res(500)).adapter.push('G', { id: 'a', iv: 'i', ct: 'c' })).rejects.toMatchObject({ kind: 'unexpected' });
+    const down = createFirestoreAdapter('p', (() => Promise.reject(new TypeError('offline'))) as unknown as typeof fetch);
+    await expect(down.pull('G')).rejects.toBeInstanceOf(SyncError);
+    await expect(down.pull('G')).rejects.toMatchObject({ kind: 'network' });
+  });
+  it('pulls ordered documents, skips rows without a document, and uses the cursor', async () => {
+    const { adapter, calls } = mk(() =>
+      res(200, [doc('b', '2026-12-05T10:00:02.000Z'), { readTime: 'x' }, doc('a', '2026-12-05T10:00:01.000Z')])
+    );
+    const docs = await adapter.pull('G', '2026-12-05T09:00:00.000Z');
+    expect(docs.map((d) => d.id)).toEqual(['a', 'b']);
+    const q = calls[0].body.structuredQuery;
+    expect(calls[0].url).toContain('/groups/G:runQuery');
+    expect(q.where.fieldFilter.op).toBe('GREATER_THAN_OR_EQUAL');
+    expect(q.where.fieldFilter.value.timestampValue).toBe('2026-12-05T09:00:00.000Z');
+    expect(q.orderBy[0].direction).toBe('ASCENDING');
+    const none = mk(() => res(200, [{ readTime: 'x' }]));
+    expect(await none.adapter.pull('G')).toEqual([]);
+    expect(none.calls[0].body.structuredQuery.where).toBeUndefined();
+  });
+  it('pages through full pages without duplicates', async () => {
+    let page = 0;
+    const full = Array.from({ length: 200 }, (_, i) => doc('p1-' + i, `2026-12-05T10:00:00.${String(i).padStart(3, '0')}Z`));
+    const second = [full[199], doc('p2-0', '2026-12-05T10:01:00.000Z')];
+    const { adapter, calls } = mk(() => res(200, page++ === 0 ? full : second));
+    const docs = await adapter.pull('G');
+    expect(docs).toHaveLength(201);
+    expect(new Set(docs.map((d) => d.id)).size).toBe(201);
+    expect(calls).toHaveLength(2);
+  });
+});
+
+describe('sync engine across two devices', () => {
+  it('a game archived on device A reaches device B once, and never bounces back', async () => {
+    const cloud = createMemoryAdapter();
+    const group = mkGroup();
+    device(); // A
+    await saveArchived('g1', 100);
+    await saveArchived('g2', 200);
+    const a1 = await syncGroup(group, cloud);
+    expect(a1.report).toMatchObject({ pushed: 2, pulled: 0, unreadable: 0 });
+    expect(a1.group.syncedIds.sort()).toEqual(['g1', 'g2']);
+    expect(a1.group.lastError).toBeUndefined();
+
+    device(); // B
+    const b1 = await syncGroup({ ...group }, cloud);
+    expect(b1.report).toMatchObject({ pushed: 0, pulled: 2 });
+    const games = await repo.listArchive();
+    expect(games.map((g) => g.id).sort()).toEqual(['g1', 'g2']);
+    expect(games[0].origin?.groupId).toBe(group.id);
+    expect(games[0].location).toBeUndefined();
+    expect(await repo.getTurns('g1')).toHaveLength(8);
+    const b2 = await syncGroup(b1.group, cloud);
+    expect(b2.report).toMatchObject({ pushed: 0, pulled: 0 });
+    expect(cloud.docs.get(group.id)!.size).toBe(2);
+
+    device(); // back on A: own games are not pulled again or duplicated
+    await saveArchived('g1', 100);
+    await saveArchived('g2', 200);
+    const a2 = await syncGroup(a1.group, cloud);
+    expect(a2.report).toMatchObject({ pushed: 0, pulled: 0 });
+  });
+
+  it('uploads only the compact bundle without coordinates, and the place name only when enabled', async () => {
+    const cloud = createMemoryAdapter();
+    const read = async (group: Group, id: string) => {
+      const d = cloud.docs.get(group.id)!.get(id)!;
+      return JSON.parse(await unpackText(await decryptGame(group, id, d.iv, d.ct)));
+    };
+    device();
+    await saveArchived('g1', 100);
+    const off = mkGroup();
+    await syncGroup(off, cloud);
+    const a = await read(off, 'g1');
+    expect(a.games[0].placeLabel).toBeUndefined();
+    expect(a.games[0].location).toBeUndefined();
+    expect(a.turns.every((t: { steps: unknown[] }) => t.steps.length === 0)).toBe(true);
+    const on = mkGroup({ includePlace: true });
+    await syncGroup(on, cloud);
+    const b = await read(on, 'g1');
+    expect(b.games[0].placeLabel).toBe('Pub Na Rohu');
+    expect(JSON.stringify(b)).not.toContain('50.1');
+  });
+
+  it('with auto-share off nothing is uploaded, but games are still received', async () => {
+    const cloud = createMemoryAdapter();
+    const owner = mkGroup();
+    device();
+    await saveArchived('g1', 100);
+    await syncGroup(owner, cloud);
+    device();
+    await saveArchived('mine', 300);
+    const r = await syncGroup({ ...owner, autoShare: false }, cloud);
+    expect(r.report).toMatchObject({ pushed: 0, pulled: 1 });
+    expect(cloud.docs.get(owner.id)!.has('mine')).toBe(false);
+  });
+
+  it('counts documents it cannot read and adds nothing from them', async () => {
+    const cloud = createMemoryAdapter();
+    const mine = mkGroup();
+    device();
+    await saveArchived('g1', 100);
+    await syncGroup(mine, cloud);
+    device();
+    const other = { ...mine, key: newGroupCredentials().key };
+    const r = await syncGroup(other, cloud);
+    expect(r.report).toMatchObject({ pulled: 0, unreadable: 1 });
+    expect(await repo.listArchive()).toHaveLength(0);
+  });
+
+  it('rejects a document whose game id does not match its content', async () => {
+    const cloud = createMemoryAdapter();
+    const group = mkGroup();
+    device();
+    await saveArchived('real', 100);
+    await syncGroup(group, cloud);
+    const d = cloud.docs.get(group.id)!.get('real')!;
+    // an attacker (or a bug) stores the same ciphertext under another id: AAD binding makes it unreadable
+    cloud.docs.get(group.id)!.set('fake-id-12345', { ...d, id: 'fake-id-12345' });
+    device();
+    const r = await syncGroup(group, cloud);
+    expect(r.report).toMatchObject({ pulled: 1, unreadable: 1 });
+    expect((await repo.listArchive()).map((g) => g.id)).toEqual(['real']);
+  });
+
+  it('keeps progress and reports the error when the network fails', async () => {
+    const cloud = createMemoryAdapter();
+    device();
+    await saveArchived('g1', 100);
+    cloud.failWith = new SyncError('network');
+    const group = mkGroup();
+    const r = await syncGroup(group, cloud);
+    expect(r.report.error).toBe('network');
+    expect(r.group.lastError).toBe('network');
+    expect(r.group.syncedIds).toEqual([]);
+    delete cloud.failWith;
+    const ok = await syncGroup(r.group, cloud);
+    expect(ok.report).toMatchObject({ pushed: 1 });
+    expect(ok.group.lastError).toBeUndefined();
+    expect(ok.group.lastSyncAt).toBeTruthy();
+  });
+
+  it('moves the cursor back by the overlap and an overlapping pull is harmless', async () => {
+    const cloud = createMemoryAdapter();
+    const group = mkGroup();
+    device();
+    await saveArchived('g1', 100);
+    const a = await syncGroup(group, cloud);
+    device();
+    const b = await syncGroup(group, cloud);
+    const newest = Date.parse(cloud.docs.get(group.id)!.get('g1')!.createdAt);
+    expect(Date.parse(b.group.cursor!)).toBe(newest - 10 * 60 * 1000);
+    const again = await syncGroup(b.group, cloud);
+    expect(again.report).toMatchObject({ pulled: 0, unreadable: 0 });
+    expect(a.group.cursor).toBeTruthy();
+  });
+});
+
+describe('database upgrade', () => {
+  it('opens a version 1 database, keeps its games and adds the groups table', async () => {
+    const name = 'migrate-' + n++;
+    const old = new Dexie(name);
+    old.version(1).stores({
+      players: 'id, name, lastUsedAt',
+      games: 'id, status, createdAt, name',
+      turns: 'id, gameId, [gameId+index], playerId',
+      presets: 'id, name',
+      settings: 'id'
+    });
+    const { game } = archivedFixture('old-game');
+    await old.table('games').put(game);
+    old.close();
+    swapDatabase(new FarkleDb(name));
+    expect((await repo.listArchive()).map((g) => g.id)).toEqual(['old-game']);
+    expect(await repo.listGroups()).toEqual([]);
+    await repo.saveGroup(mkGroup({ id: 'x'.repeat(22) }));
+    expect(await repo.listGroups()).toHaveLength(1);
+    await repo.deleteGroup('x'.repeat(22));
+    expect(await repo.listGroups()).toHaveLength(0);
+  });
+  it('a reset also removes the groups (and their keys)', async () => {
+    await repo.saveGroup(mkGroup());
+    await repo.resetAll();
+    expect(await repo.listGroups()).toEqual([]);
+  });
+});
