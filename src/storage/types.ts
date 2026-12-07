@@ -121,7 +121,7 @@ export interface Preset {
 export interface Settings {
   id: 'singleton';
   language: 'cs' | 'en';
-  theme: 'system' | 'light' | 'dark';
+  theme: 'christmas' | 'light' | 'dark';
   saveLocationByDefault: boolean;
   sound: boolean;
   vibration: boolean;
@@ -137,7 +137,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   id: 'singleton',
   language: 'cs',
-  theme: 'system',
+  theme: 'christmas',
   saveLocationByDefault: false,
   sound: false,
   vibration: true,

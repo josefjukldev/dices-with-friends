@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { BottomNav, PlayerBadge, Sheet } from '../components';
+import { Illustration } from '../xmas';
 import { ImportPreview } from './ImportPreview';
 import { decodePayload, payloadFromLink } from '../../storage/bundle';
 import { findDuplicateHints } from '../../review/crossGame';
@@ -74,7 +75,12 @@ export function Archive() {
           </label>
         </div>
         <div className="list">
-          {loaded && all.length === 0 && <p className="muted center-text">{t('archive.empty')}</p>}
+          {loaded && all.length === 0 && (
+            <div className="empty-state">
+              <Illustration name="snowflake" size={96} animated />
+              <p className="muted center-text">{t('archive.empty')}</p>
+            </div>
+          )}
           {loaded && all.length > 0 && games.length === 0 && <p className="muted center-text">{t('archive.noMatch')}</p>}
           {games.map((g) => {
             const w = g.players.find((p) => p.playerId === g.result?.winnerIds[0]);

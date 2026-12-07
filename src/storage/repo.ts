@@ -86,7 +86,10 @@ export async function listRecentPlayers(limit = 8): Promise<Player[]> {
 
 export async function getSettings(): Promise<Settings> {
   const s = await db.settings.get('singleton');
-  return { ...DEFAULT_SETTINGS, ...s };
+  const merged = { ...DEFAULT_SETTINGS, ...s };
+  // Older installs stored 'system'; everyone starts on the Christmas look now.
+  if (merged.theme !== 'light' && merged.theme !== 'dark') merged.theme = 'christmas';
+  return merged;
 }
 
 export async function saveSettings(s: Settings): Promise<void> {

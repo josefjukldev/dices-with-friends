@@ -59,7 +59,7 @@ export function Settings() {
             value={settings.theme}
             label={t('set.theme')}
             options={[
-              { value: 'system', label: t('set.system') },
+              { value: 'christmas', label: t('set.christmas') },
               { value: 'light', label: t('set.light') },
               { value: 'dark', label: t('set.dark') }
             ]}

@@ -217,12 +217,12 @@ test.describe('accessibility (axe, WCAG 2.1 AA)', () => {
     );
     expect(bad, name).toEqual([]);
   };
-  for (const theme of ['light', 'dark'] as const) {
+  for (const theme of ['christmas', 'light', 'dark'] as const) {
     test(`all key screens, ${theme}`, async ({ page }) => {
-      await page.emulateMedia({ colorScheme: theme });
+      await page.emulateMedia({ colorScheme: theme === 'light' ? 'light' : 'dark' });
       await fresh(page);
       await page.getByRole('link', { name: 'Settings' }).click();
-      await page.getByRole('button', { name: theme === 'dark' ? 'Dark' : 'Light' }).click();
+      await page.getByRole('button', { name: theme === 'dark' ? 'Dark' : theme === 'light' ? 'Light' : 'Christmas' }).click();
       await scan(page, 'settings');
       await page.getByRole('link', { name: 'Home' }).click();
       await scan(page, 'home');

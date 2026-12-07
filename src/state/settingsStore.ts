@@ -13,8 +13,7 @@ interface SettingsState {
 
 function apply(s: Settings): void {
   document.documentElement.lang = s.language;
-  const dark = s.theme === 'dark' || (s.theme === 'system' && window.matchMedia?.('(prefers-color-scheme: dark)').matches);
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.documentElement.dataset.theme = s.theme;
   setHaptics(s.vibration);
   setSound(s.sound);
 }
