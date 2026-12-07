@@ -34,3 +34,6 @@ export const BUILT_IN_PRESETS: RuleSet[] = [HOUSE_RULES, CLASSIC_RULES];
 export const DEFAULT_TARGET = 10000;
 export const TARGET_PRESETS = [5000, 10000, 20000];
 export const TIME_PRESETS_MIN = [15, 30, 45, 60];
+
+/** A single turn banking at least this much makes the mascot dance. Cosmetic only, not a game rule. */
+export const CELEBRATION_SCORE = 1000;

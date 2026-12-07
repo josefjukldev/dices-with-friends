@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ConfirmDialog, PlayerBadge } from '../components';
 import { Illustration } from '../xmas';
+import { Gingerbread } from '../xmas/Mascot';
 import { useGame } from '../../state/gameStore';
 import { useSync } from '../../state/syncStore';
 import { useT } from '../../i18n';
@@ -64,6 +65,12 @@ export function Final() {
               <strong className="score-sm">{f.n(r.score)}</strong>
             </div>
           ))}
+        </div>
+        <div className="mascot-slot grow-slot">
+          <Gingerbread mood="dance" />
+          <span className="mascot-note dance">
+            {t('final.danceGinger', { name: name(game.result.winnerIds[0] ?? ranking[0]?.playerId).name })}
+          </span>
         </div>
       </main>
       <div className="action-bar single col">

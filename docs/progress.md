@@ -116,3 +116,10 @@ Legend: [x] done and covered by an automated test or check, [~] done in the prot
 - Share image has a Christmas look; new icon (red die on fir green).
 - Ported from the design system: `src/ui/xmas/` (artwork as data plus PlayerMarker, Illustration, StarLights). Not used yet: DiceFace, ProgressStars, the snowfall effect.
 - Checks: unit tests, fit-to-screen at four iPhone sizes, axe scans (Christmas, light, dark) all pass.
+
+## Christmas theme, round 2 (playful)
+- Gingerbread mascot (`src/ui/xmas/Mascot.tsx`): cries on a bust, dances when a single turn banks `CELEBRATION_SCORE` (1000, in `presets.ts`) or more and for the winner on the results screen, waves on Home, bobs on a normal bank. Under reduced motion it stands still but the face still shows the mood.
+- Backdrop (`Backdrop.tsx`): falling snow, floating stars, snowflakes, mistletoe, fir and a passing comet behind every screen except Turn Entry. Static scatter under reduced motion.
+- Player icons are Christmas characters: gingerbread, star, fir tree, snowman, bauble, gift, bell, stocking (`icons.ts`, shared by the app and the share image canvas).
+- More red and gold: candy-cane rule under headers, red and gold glows, red-edged cards, dark-red bottom bars with a gold line, solid red Bust, gold turn total and score.
+- The Home screen has a small scene (fir branches and the waving mascot) that uses the blank space and hides on short screens.
