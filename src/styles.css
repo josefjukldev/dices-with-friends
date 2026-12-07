@@ -1602,14 +1602,8 @@ section > .eyebrow,
   display: inline-block;
   vertical-align: middle;
 }
-.app-head:has(.final-star) {
+.app-head:has(.final-mascot) {
   position: relative;
-}
-.final-star {
-  position: absolute;
-  right: 12px;
-  top: 4px;
-  pointer-events: none;
 }
 @media (max-height: 600px) {
   .fx-lights-hide-short,
@@ -1912,67 +1906,6 @@ section > .eyebrow,
   }
 }
 
-/* Mascot placement */
-.mascot-slot {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  height: clamp(96px, 20dvh, 170px);
-  flex-shrink: 0;
-}
-.mascot-slot .gb {
-  height: calc(100% - 26px);
-  width: auto;
-}
-.mascot-slot.grow-slot {
-  flex: 1 1 0;
-  min-height: 0;
-  height: auto;
-  justify-content: flex-end;
-}
-.mascot-slot.grow-slot .gb {
-  height: auto;
-  max-height: calc(100% - 26px);
-  min-height: 0;
-}
-.mascot-note {
-  font-weight: 800;
-  font-size: 15px;
-  line-height: 20px;
-  text-align: center;
-  color: var(--primary);
-}
-:root[data-theme='christmas'] .mascot-note.cry {
-  color: #8ec9f2;
-}
-.scene {
-  flex: 1 1 0;
-  min-height: 0;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 8px;
-  padding-top: 8px;
-}
-.scene .gb {
-  height: 100%;
-  max-height: 170px;
-  width: auto;
-  min-height: 0;
-}
-.scene .fx-ill {
-  height: auto;
-  max-height: 60%;
-  width: auto;
-}
-@media (max-height: 580px) {
-  .scene,
-  .mascot-slot:not(.grow-slot) {
-    display: none;
-  }
-}
-
 /* Christmas: balance the green with red and gold */
 :root[data-theme='christmas'] .frame {
   background:
@@ -2020,4 +1953,195 @@ section > .eyebrow,
 }
 :root[data-theme='christmas'] .badge-stack .badge {
   filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.35));
+}
+
+/* Mascot: more moods */
+.gb-cheer .gb-arm-l {
+  transform: rotate(80deg);
+}
+.gb-cheer .gb-arm-r {
+  transform: rotate(-80deg);
+}
+.gb-cheer .gb-all {
+  animation: gb-jump 0.8s ease-in-out infinite;
+}
+.gb-cheer .gb-hat {
+  animation: gb-hat 0.8s ease-in-out infinite;
+}
+.gb-wow .gb-arm-l {
+  transform: rotate(52deg);
+}
+.gb-wow .gb-arm-r {
+  transform: rotate(-52deg);
+}
+.gb-wow .gb-all {
+  animation: gb-startle 1.6s ease-in-out infinite;
+}
+.gb-wow .gb-hat {
+  animation: gb-hatpop 1.6s ease-in-out infinite;
+}
+.gb-think .gb-arm-r {
+  transform: rotate(-64deg);
+}
+.gb-think .gb-head {
+  transform: rotate(7deg);
+}
+.gb-think .gb-all {
+  animation: gb-bob 2.6s ease-in-out infinite;
+}
+.gb-think .gb-bubble {
+  animation: gb-bubble 2.4s ease-in-out infinite;
+}
+.gb-sleep .gb-head {
+  transform: rotate(-9deg);
+}
+.gb-sleep .gb-arm-l {
+  transform: rotate(-14deg);
+}
+.gb-sleep .gb-arm-r {
+  transform: rotate(14deg);
+}
+.gb-sleep .gb-all {
+  animation: gb-breathe 3.4s ease-in-out infinite;
+}
+.gb-sleep .z1,
+.gb-sleep .z2 {
+  animation: gb-z 3s ease-in infinite;
+}
+.gb-sleep .z2 {
+  animation-delay: 1.2s;
+}
+.gb-peek {
+  overflow: hidden;
+}
+@keyframes gb-jump {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(-14px);
+  }
+}
+@keyframes gb-startle {
+  0%,
+  70%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  80% {
+    transform: translateY(-10px) scale(1.04);
+  }
+}
+@keyframes gb-hatpop {
+  0%,
+  70%,
+  100% {
+    transform: translateY(0);
+  }
+  80% {
+    transform: translateY(-9px) rotate(-8deg);
+  }
+}
+@keyframes gb-bubble {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes gb-breathe {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  50% {
+    transform: scale(1.02, 0.98);
+  }
+}
+@keyframes gb-z {
+  0% {
+    opacity: 0;
+    transform: translate(0, 6px);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(8px, -12px);
+  }
+}
+
+/* Mascot placement: it fills the blank space of a screen, and steps aside when the space is small. */
+.mfill {
+  margin-top: calc(-1 * var(--gap));
+  flex: 1 1 0;
+  min-height: 0;
+  container-type: size;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.mfill .gb {
+  height: 100%;
+  width: auto;
+  max-height: 300px;
+  min-height: 0;
+}
+@container (max-height: 96px) {
+  .mfill .gb {
+    display: none;
+  }
+}
+.mascot-slot {
+  display: flex;
+  justify-content: center;
+  height: clamp(120px, 30dvh, 280px);
+  flex-shrink: 0;
+}
+.mascot-slot .gb {
+  height: 100%;
+  width: auto;
+}
+.turn-peek {
+  position: relative;
+  height: clamp(40px, 6.6dvh, 58px);
+  flex-shrink: 0;
+  margin-bottom: -1px;
+}
+.turn-peek .gb {
+  position: absolute;
+  right: 74px;
+  bottom: 0;
+  height: 100%;
+  width: auto;
+}
+.final-mascot {
+  position: absolute;
+  right: 10px;
+  top: 2px;
+  pointer-events: none;
+}
+.final-mascot .gb {
+  height: clamp(84px, 14dvh, 120px);
+  width: auto;
+}
+@media (max-height: 580px) {
+  .mascot-slot,
+  .turn-peek {
+    display: none;
+  }
+}
+.app-head:has(.final-mascot) h1 {
+  max-width: calc(100% - 92px);
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.empty-state .gb {
+  height: auto;
 }

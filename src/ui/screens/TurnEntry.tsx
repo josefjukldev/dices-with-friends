@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ConfirmDialog, PlayerBadge, Segmented, Sheet } from '../components';
-import { Illustration, StarLights } from '../xmas';
+import { Illustration } from '../xmas';
+import { Gingerbread } from '../xmas/Mascot';
+import type { Mood } from '../xmas/Mascot';
+import { CELEBRATION_SCORE } from '../../engine/presets';
 import { quickPicks } from '../../engine/quickPicks';
 import { bankStatus, turnTotal } from '../../engine/turn';
 import { validateManualStep } from '../../engine/validate';
@@ -51,6 +54,8 @@ export function TurnEntry() {
   const inFinal = game.status === 'finalRound';
   const leader = Math.max(...Object.values(game.scores));
   const timeUp = rem !== null && rem <= 0;
+  const mood: Mood =
+    turn.hotDicePending || timeUp ? 'wow' : total >= CELEBRATION_SCORE ? 'dance' : total > 0 ? (bank.canBank ? 'cheer' : 'happy') : 'think';
 
   const add = async (s: Parameters<typeof addStep>[0]) => {
     const ok = await addStep(s);
@@ -84,7 +89,9 @@ export function TurnEntry() {
 
   return (
     <div className="screen turn">
-      <StarLights className="fx-lights-slim" />
+      <div className="turn-peek" aria-hidden="true">
+        <Gingerbread peek mood={mood} />
+      </div>
       <header className="turn-bar">
         <PlayerBadge name={p.name} seat={p.seat} size={40} />
         <span className="who">

@@ -118,7 +118,7 @@ Legend: [x] done and covered by an automated test or check, [~] done in the prot
 - Checks: unit tests, fit-to-screen at four iPhone sizes, axe scans (Christmas, light, dark) all pass.
 
 ## Christmas theme, round 2 (playful)
-- Gingerbread mascot (`src/ui/xmas/Mascot.tsx`): cries on a bust, dances when a single turn banks `CELEBRATION_SCORE` (1000, in `presets.ts`) or more and for the winner on the results screen, waves on Home, bobs on a normal bank. Under reduced motion it stands still but the face still shows the mood.
+- Gingerbread mascot (`src/ui/xmas/Mascot.tsx`) guides every step with no captions, only pose and face: waves on Home, thinks while picking players, cheers when the rules are set, waves at hand-over (wow in the final round), peeks over the turn bar and reacts to the turn total (think, cheer, dance at `CELEBRATION_SCORE` = 1000 in `presets.ts`, wow on hot dice), cries on a bust, dances on a big bank and on the results screen, sleeps on an empty archive. It fills blank space and steps aside when there is little room. Under reduced motion it stands still but the face still shows the mood.
 - Backdrop (`Backdrop.tsx`): falling snow, floating stars, snowflakes, mistletoe, fir and a passing comet behind every screen except Turn Entry. Static scatter under reduced motion.
 - Player icons are Christmas characters: gingerbread, star, fir tree, snowman, bauble, gift, bell, stocking (`icons.ts`, shared by the app and the share image canvas).
 - More red and gold: candy-cane rule under headers, red and gold glows, red-edged cards, dark-red bottom bars with a gold line, solid red Bust, gold turn total and score.

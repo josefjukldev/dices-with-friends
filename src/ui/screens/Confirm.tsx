@@ -39,7 +39,6 @@ export function Confirm({ route }: { route: Route }) {
   const after = kind === 'bank' ? score + total : score - penalty;
 
   const mood = kind === 'bust' ? 'cry' : total >= CELEBRATION_SCORE ? 'dance' : 'happy';
-  const caption = mood === 'cry' ? t('confirm.sadGinger') : mood === 'dance' ? t('confirm.danceGinger') : '';
 
   return (
     <div className="screen">
@@ -49,9 +48,8 @@ export function Confirm({ route }: { route: Route }) {
         </span>
       </header>
       <main className="content center-v">
-        <div className="mascot-slot" role={caption ? 'status' : undefined}>
+        <div className="mascot-slot" aria-hidden="true">
           <Gingerbread mood={mood} />
-          {caption && <span className={'mascot-note ' + mood}>{caption}</span>}
         </div>
         <div className="row gap">
           <PlayerBadge name={p.name} seat={p.seat} size={44} />

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { MascotFill } from '../xmas/Mascot';
 import { BackButton, ConfirmDialog, PlayerBadge, Segmented, Sheet } from '../components';
 import { useGame } from '../../state/gameStore';
 import type { Turn } from '../../storage/types';
@@ -130,6 +131,7 @@ export function Board() {
             })}
           </div>
         )}
+        <MascotFill mood="think" />
       </main>
       <div className="action-bar two">
         <a className="btn btn-primary" href={back}>

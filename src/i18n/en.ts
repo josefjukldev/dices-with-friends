@@ -286,9 +286,6 @@ export const en: Record<string, string> = {
   'confirm.penalty': 'Bust penalty: −{n}',
   'confirm.next': 'Next up',
   'confirm.pass': 'Confirm & pass',
-  'confirm.sadGinger': 'The gingerbread is crying…',
-  'confirm.danceGinger': 'Over 1,000 in one turn! The gingerbread dances!',
-  'final.danceGinger': 'The gingerbread dances for {name}!',
   'confirm.gameEnds': 'This turn ends the game.',
 
   'board.title': 'Scoreboard',

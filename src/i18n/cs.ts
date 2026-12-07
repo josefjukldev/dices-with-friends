@@ -286,9 +286,6 @@ export const cs: Record<string, string> = {
   'confirm.penalty': 'Trest za propadnutí: −{n}',
   'confirm.next': 'Další na řadě',
   'confirm.pass': 'Potvrdit a předat',
-  'confirm.sadGinger': 'Perníček pláče…',
-  'confirm.danceGinger': 'Přes 1 000 v jednom tahu! Perníček tančí!',
-  'final.danceGinger': 'Perníček tančí pro {name}!',
   'confirm.gameEnds': 'Tímto kolem hra končí.',
 
   'board.title': 'Skóre',

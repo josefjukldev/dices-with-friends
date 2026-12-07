@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BottomNav, ConfirmDialog, PlayerBadge } from '../components';
 import { StarLights } from '../xmas';
-import { Gingerbread } from '../xmas/Mascot';
-import { Illustration } from '../xmas';
+import { MascotFill } from '../xmas/Mascot';
 import { useGame } from '../../state/gameStore';
 import { listArchive } from '../../storage/repo';
 import type { Game } from '../../storage/types';
@@ -101,11 +100,7 @@ export function Home() {
             })}
           </div>
         </section>
-        <div className="scene" aria-hidden="true">
-          <Illustration name="fir" size={78} />
-          <Gingerbread mood="wave" />
-          <Illustration name="fir" size={78} />
-        </div>
+        <MascotFill mood={finished ? 'cheer' : 'wave'} />
       </main>
       <BottomNav active="home" />
       {confirmNew && (
