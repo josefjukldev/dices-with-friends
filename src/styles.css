@@ -1623,40 +1623,12 @@ section > .eyebrow,
 .gb-all {
   transform-origin: 60px 128px;
 }
-.gb-arm-l {
-  transform-origin: 40px 73px;
-  transform: rotate(-28deg);
-}
-.gb-arm-r {
-  transform-origin: 80px 73px;
-  transform: rotate(28deg);
-}
-.gb-leg-l {
-  transform-origin: 47px 98px;
-}
-.gb-leg-r {
-  transform-origin: 73px 98px;
-}
-.gb-head,
-.gb-hat {
-  transform-origin: 60px 60px;
-}
-.gb-hat {
-  transform-origin: 60px 22px;
-}
+
 .gb-tear {
   opacity: 0.9;
 }
 /* cry: droop, tremble, tears running down */
-.gb-cry .gb-arm-l {
-  transform: rotate(-68deg);
-}
-.gb-cry .gb-arm-r {
-  transform: rotate(68deg);
-}
-.gb-cry .gb-hat {
-  transform: rotate(-12deg);
-}
+
 .gb-cry .gb-all {
   animation: gb-tremble 0.22s linear infinite;
 }
@@ -1668,41 +1640,20 @@ section > .eyebrow,
 }
 /* dance: hop, sway, arms and legs alternate */
 .gb-dance .gb-all {
-  animation: gb-hop 0.7s ease-in-out infinite;
+  animation: gb-dance 0.9s ease-in-out infinite;
 }
-.gb-dance .gb-arm-l {
-  animation: gb-arm-l 0.7s ease-in-out infinite;
-}
-.gb-dance .gb-arm-r {
-  animation: gb-arm-r 0.7s ease-in-out infinite;
-}
-.gb-dance .gb-leg-l {
-  animation: gb-leg-l 0.7s ease-in-out infinite;
-}
-.gb-dance .gb-leg-r {
-  animation: gb-leg-r 0.7s ease-in-out infinite;
-}
-.gb-dance .gb-hat {
-  animation: gb-hat 0.7s ease-in-out infinite;
-}
+
 .gb-dance .gb-shadow {
   animation: gb-shadow 0.7s ease-in-out infinite;
   transform-origin: 60px 133px;
 }
-.gb-dance .gb-arm-l {
-  transform: rotate(60deg);
-}
-.gb-dance .gb-arm-r {
-  transform: rotate(-60deg);
-}
+
 /* happy and wave */
 .gb-happy .gb-all,
 .gb-wave .gb-all {
   animation: gb-bob 2.2s ease-in-out infinite;
 }
-.gb-wave .gb-arm-r {
-  animation: gb-wave 0.9s ease-in-out infinite;
-}
+
 @keyframes gb-tremble {
   0%,
   100% {
@@ -1740,51 +1691,7 @@ section > .eyebrow,
     transform: translateY(-9px) rotate(0deg);
   }
 }
-@keyframes gb-arm-l {
-  0%,
-  100% {
-    transform: rotate(75deg);
-  }
-  50% {
-    transform: rotate(-20deg);
-  }
-}
-@keyframes gb-arm-r {
-  0%,
-  100% {
-    transform: rotate(20deg);
-  }
-  50% {
-    transform: rotate(-75deg);
-  }
-}
-@keyframes gb-leg-l {
-  0%,
-  100% {
-    transform: rotate(10deg);
-  }
-  50% {
-    transform: rotate(-14deg);
-  }
-}
-@keyframes gb-leg-r {
-  0%,
-  100% {
-    transform: rotate(14deg);
-  }
-  50% {
-    transform: rotate(-10deg);
-  }
-}
-@keyframes gb-hat {
-  0%,
-  100% {
-    transform: rotate(-8deg);
-  }
-  50% {
-    transform: rotate(8deg);
-  }
-}
+
 @keyframes gb-shadow {
   0%,
   50%,
@@ -1805,15 +1712,7 @@ section > .eyebrow,
     transform: translateY(-4px);
   }
 }
-@keyframes gb-wave {
-  0%,
-  100% {
-    transform: rotate(-20deg);
-  }
-  50% {
-    transform: rotate(-70deg);
-  }
-}
+
 @media (prefers-reduced-motion: reduce) {
   .gb *,
   .gb {
@@ -1956,51 +1855,22 @@ section > .eyebrow,
 }
 
 /* Mascot: more moods */
-.gb-cheer .gb-arm-l {
-  transform: rotate(80deg);
-}
-.gb-cheer .gb-arm-r {
-  transform: rotate(-80deg);
-}
+
 .gb-cheer .gb-all {
   animation: gb-jump 0.8s ease-in-out infinite;
 }
-.gb-cheer .gb-hat {
-  animation: gb-hat 0.8s ease-in-out infinite;
-}
-.gb-wow .gb-arm-l {
-  transform: rotate(52deg);
-}
-.gb-wow .gb-arm-r {
-  transform: rotate(-52deg);
-}
+
 .gb-wow .gb-all {
   animation: gb-startle 1.6s ease-in-out infinite;
 }
-.gb-wow .gb-hat {
-  animation: gb-hatpop 1.6s ease-in-out infinite;
-}
-.gb-think .gb-arm-r {
-  transform: rotate(-64deg);
-}
-.gb-think .gb-head {
-  transform: rotate(7deg);
-}
+
 .gb-think .gb-all {
   animation: gb-bob 2.6s ease-in-out infinite;
 }
 .gb-think .gb-bubble {
   animation: gb-bubble 2.4s ease-in-out infinite;
 }
-.gb-sleep .gb-head {
-  transform: rotate(-9deg);
-}
-.gb-sleep .gb-arm-l {
-  transform: rotate(-14deg);
-}
-.gb-sleep .gb-arm-r {
-  transform: rotate(14deg);
-}
+
 .gb-sleep .gb-all {
   animation: gb-breathe 3.4s ease-in-out infinite;
 }
@@ -2033,16 +1903,7 @@ section > .eyebrow,
     transform: translateY(-10px) scale(1.04);
   }
 }
-@keyframes gb-hatpop {
-  0%,
-  70%,
-  100% {
-    transform: translateY(0);
-  }
-  80% {
-    transform: translateY(-9px) rotate(-8deg);
-  }
-}
+
 @keyframes gb-bubble {
   0%,
   100% {
@@ -2144,4 +2005,74 @@ section > .eyebrow,
 }
 .empty-state .gb {
   height: auto;
+}
+
+/* single-piece hero: whole-figure motion and small extras */
+.gb-wave .gb-all {
+  transform-origin: 60px 128px;
+  animation: gb-sway 1.6s ease-in-out infinite;
+}
+.gb-sleep .gb-all {
+  transform: rotate(-6deg);
+}
+.gb-spark {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: gb-twinkle 1.4s ease-in-out infinite;
+}
+.gb-crumb {
+  animation: gb-crumb 1.3s ease-in infinite;
+}
+.gb-crumb2 {
+  animation-delay: 0.5s;
+}
+@keyframes gb-dance {
+  0% {
+    transform: translateY(0) scaleX(1) rotate(-4deg);
+  }
+  25% {
+    transform: translateY(-10px) scaleX(1) rotate(0deg);
+  }
+  49.9% {
+    transform: translateY(0) scaleX(1) rotate(4deg);
+  }
+  50% {
+    transform: translateY(0) scaleX(-1) rotate(-4deg);
+  }
+  75% {
+    transform: translateY(-10px) scaleX(-1) rotate(0deg);
+  }
+  100% {
+    transform: translateY(0) scaleX(-1) rotate(4deg);
+  }
+}
+@keyframes gb-sway {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+}
+@keyframes gb-twinkle {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.6) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15) rotate(20deg);
+  }
+}
+@keyframes gb-crumb {
+  0% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(22px);
+  }
 }
