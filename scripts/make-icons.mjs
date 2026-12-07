@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const svg = readFileSync('public/icon.svg', 'utf8');
 const maskable = svg
-  .replace('<rect width="512" height="512" rx="112" fill="#1D5FD6"/>', '<rect width="512" height="512" fill="#1D5FD6"/>')
+  .replace('<rect width="512" height="512" rx="112" fill="#0F3D2E"/>', '<rect width="512" height="512" fill="#0F3D2E"/>')
   .replace(/<rect x="96".*?<\/g>/s, (m) => `<g transform="translate(256 256) scale(0.78) translate(-256 -256)">${m}</g>`);
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 const page = await browser.newPage();

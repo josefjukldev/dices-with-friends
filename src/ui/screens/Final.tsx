@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ConfirmDialog, PlayerBadge } from '../components';
+import { Illustration } from '../xmas';
 import { useGame } from '../../state/gameStore';
 import { useSync } from '../../state/syncStore';
 import { useT } from '../../i18n';
@@ -31,6 +32,9 @@ export function Final() {
   return (
     <div className="screen">
       <header className="app-head col">
+        <span className="final-star">
+          <Illustration name="star" size={72} animated />
+        </span>
         <span className="eyebrow">{t('final.over')}</span>
         <h1>{game.name}</h1>
         <small className="muted">{t('final.rounds', { n: game.round })}</small>

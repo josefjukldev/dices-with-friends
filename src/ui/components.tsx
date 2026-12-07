@@ -1,18 +1,16 @@
 import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { paletteFor } from './palette';
+import { MARK } from './xmas/art';
 import { useT } from '../i18n';
 
 export function PlayerBadge({ name, seat, size = 40 }: { name: string; seat: number; size?: number }) {
   const p = paletteFor(seat);
+  const shape = (MARK[p.mark] ?? MARK.circle).split('@F').join(p.colour);
+  const letter = name.trim().charAt(0).toUpperCase();
+  const inner = `${shape}<text x="14" y="14" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="900" fill="${p.ink}" style="font-family:inherit">${letter.replace(/[<&>]/g, '')}</text>`;
   return (
-    <span
-      aria-hidden="true"
-      className="badge"
-      style={{ width: size, height: size, background: p.colour, clipPath: p.shape, fontSize: size * 0.46 }}
-    >
-      {name.trim().charAt(0).toUpperCase()}
-    </span>
+    <svg aria-hidden="true" className="badge" width={size} height={size} viewBox="0 0 28 28" dangerouslySetInnerHTML={{ __html: inner }} />
   );
 }
 

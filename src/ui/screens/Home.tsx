@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { BottomNav, ConfirmDialog, PlayerBadge } from '../components';
+import { StarLights } from '../xmas';
 import { useGame } from '../../state/gameStore';
 import { listArchive } from '../../storage/repo';
 import type { Game } from '../../storage/types';
@@ -26,6 +27,7 @@ export function Home() {
 
   return (
     <div className="screen">
+      <StarLights />
       <header className="app-head">
         <svg width="36" height="36" viewBox="0 0 48 48" aria-hidden="true" className="logo">
           <rect x="4" y="4" width="40" height="40" rx="10" fill="none" stroke="currentColor" strokeWidth="4" />

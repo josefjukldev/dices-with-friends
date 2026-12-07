@@ -370,7 +370,7 @@ export const en: Record<string, string> = {
 
   'set.language': 'Language',
   'set.theme': 'Theme',
-  'set.system': 'System',
+  'set.christmas': 'Christmas',
   'set.light': 'Light',
   'set.dark': 'Dark',
   'set.during': 'During games',

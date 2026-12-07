@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { PlayerBadge } from '../components';
+import { StarLights } from '../xmas';
 import { requiredMin } from '../../engine/turn';
 import { useGame } from '../../state/gameStore';
 import { useT } from '../../i18n';
@@ -31,6 +32,7 @@ export function HandOver() {
 
   return (
     <div className="screen">
+      <StarLights className="fx-lights-hide-short" />
       <header className="app-head between">
         <span className="eyebrow">
           {t('turn.round', { n: game.round })} · {game.name}

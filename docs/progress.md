@@ -107,3 +107,12 @@ Legend: [x] done and covered by an automated test or check, [~] done in the prot
 - ESLint 9 + typescript-eslint + react-hooks rules and Prettier added; the codebase is lint-clean and formatted. TypeScript pinned to 5.9 (typescript-eslint does not support 7 yet).
 - Player statistics page, wide-screen standings panel, resume-once logic moved from sessionStorage to a ref.
 - Fit tests now wait for each screen before measuring; that exposed a real overflow on the hand-over screen at 375x640, fixed.
+
+## Christmas theme (Farkle Christmas design system)
+- New default look: fir green ground, chalk text, gold actions, cranberry for bust; Nunito (self-hosted via `@fontsource-variable/nunito`, no third-party request).
+- Settings > Theme: Christmas (default), Light, Dark. The old "System" value migrates to Christmas.
+- Player markers use the design system's eight colour and shape pairs (circle, star, triangle, square, diamond, hexagon, heart, cross) with the initial inside.
+- Star lights on Home, Hand-over and Turn Entry (hidden on short screens so nothing scrolls); star on the results screen, snowflake on an empty archive, comet on hot dice (replaces the emoji).
+- Share image has a Christmas look; new icon (red die on fir green).
+- Ported from the design system: `src/ui/xmas/` (artwork as data plus PlayerMarker, Illustration, StarLights). Not used yet: DiceFace, ProgressStars, the snowfall effect.
+- Checks: unit tests, fit-to-screen at four iPhone sizes, axe scans (Christmas, light, dark) all pass.

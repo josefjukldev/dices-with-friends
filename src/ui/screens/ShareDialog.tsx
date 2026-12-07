@@ -12,7 +12,8 @@ export function ShareDialog({ game, onClose }: { game: Game; onClose: () => void
   const t = useT();
   const f = useFmt();
   const lang = useSettings((s) => s.settings.language);
-  const appTheme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+  const current = document.documentElement.dataset.theme;
+  const appTheme: ShareTheme = current === 'dark' ? 'dark' : current === 'light' ? 'light' : 'christmas';
   const [theme, setTheme] = useState<ShareTheme>(appTheme);
   const [place, setPlace] = useState(false);
   const [url, setUrl] = useState('');

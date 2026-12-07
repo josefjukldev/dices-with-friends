@@ -11,10 +11,26 @@ export interface ShareLabels {
   headline: string;
 }
 
-export type ShareTheme = 'light' | 'dark' | 'colourful';
+export type ShareTheme = 'christmas' | 'light' | 'dark' | 'colourful';
 
 const THEMES = {
+  christmas: {
+    rowText: '#FFFFFF',
+    rowMuted: '#D7E6DE',
+    accent: '#F2C14E',
+    bg: '#0F3D2E',
+    surface: '#0B2E22',
+    text: '#FFFFFF',
+    muted: '#D7E6DE',
+    border: '#3D6B5A',
+    primary: '#D4A64A',
+    onPrimary: '#0B2E22',
+    gray: '#2F6B55'
+  },
   light: {
+    rowText: '#111418',
+    rowMuted: '#5B636E',
+    accent: '#1D5FD6',
     bg: '#F2F4F7',
     surface: '#FFFFFF',
     text: '#111418',
@@ -25,6 +41,9 @@ const THEMES = {
     gray: '#6B7480'
   },
   dark: {
+    rowText: '#FFFFFF',
+    rowMuted: '#A8B0BB',
+    accent: '#5B9BFF',
     bg: '#14171C',
     surface: '#1E232B',
     text: '#FFFFFF',
@@ -35,6 +54,9 @@ const THEMES = {
     gray: '#3A414C'
   },
   colourful: {
+    rowText: '#111418',
+    rowMuted: '#4A525D',
+    accent: '#1D5FD6',
     bg: '#0F3D99',
     surface: '#FFFFFF',
     text: '#111418',
@@ -61,12 +83,15 @@ function shapePath(ctx: CanvasRenderingContext2D, clip: string, x: number, y: nu
   ctx.closePath();
 }
 
-function badge(ctx: CanvasRenderingContext2D, name: string, seat: number, x: number, y: number, s: number) {
+function badge(ctx: CanvasRenderingContext2D, name: string, seat: number, x: number, y: number, s: number, outline = '#FFFFFF') {
   const p = paletteFor(seat);
   shapePath(ctx, p.shape, x, y, s);
   ctx.fillStyle = p.colour;
   ctx.fill();
-  ctx.fillStyle = '#111418';
+  ctx.strokeStyle = outline;
+  ctx.lineWidth = Math.max(2, s * 0.05);
+  ctx.stroke();
+  ctx.fillStyle = p.ink;
   ctx.font = `800 ${s * 0.46}px system-ui, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -94,8 +119,8 @@ export function drawShare(canvas: HTMLCanvasElement, game: Game, L: ShareLabels,
   ctx.fillRect(0, 0, w, h);
 
   // brand band
-  const bandBg = themeKey === 'colourful' ? '#0A2C73' : T.primary;
-  const bandFg = themeKey === 'colourful' ? '#FFFFFF' : T.onPrimary;
+  const bandBg = themeKey === 'colourful' ? '#0A2C73' : themeKey === 'christmas' ? '#0B2E22' : T.primary;
+  const bandFg = themeKey === 'colourful' || themeKey === 'christmas' ? '#FFFFFF' : T.onPrimary;
   ctx.fillStyle = bandBg;
   ctx.fillRect(0, 0, w, 290);
   ctx.strokeStyle = bandFg;
@@ -137,7 +162,7 @@ export function drawShare(canvas: HTMLCanvasElement, game: Game, L: ShareLabels,
     const cx = 64 + i * (colW + 20) + colW / 2;
     const place = r === top[0] ? 1 : r === top[1] ? 2 : 3;
     const barH = place === 1 ? 160 : place === 2 ? 120 : 90;
-    badge(ctx, r.name, r.seat, cx - 44, baseY - barH - 150, 88);
+    badge(ctx, r.name, r.seat, cx - 44, baseY - barH - 150, 88, themeKey === 'light' ? '#111418' : '#FFFFFF');
     ctx.fillStyle = themeKey === 'colourful' ? '#FFFFFF' : T.text;
     ctx.textAlign = 'center';
     ctx.font = font(800, 32);
@@ -171,20 +196,20 @@ export function drawShare(canvas: HTMLCanvasElement, game: Game, L: ShareLabels,
     ctx.lineTo(w - 64, y + rowH);
     ctx.stroke();
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#5B636E';
+    ctx.fillStyle = T.rowMuted;
     ctx.font = font(800, 32);
     ctx.fillText(r.rank, 92, y + rowH / 2 + 11);
     const bs = Math.min(56, rowH - 10);
-    badge(ctx, r.name, r.seat, 150, y + (rowH - bs) / 2, bs);
+    badge(ctx, r.name, r.seat, 150, y + (rowH - bs) / 2, bs, T.rowText);
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#111418';
+    ctx.fillStyle = T.rowText;
     ctx.font = font(800, 32);
     ctx.fillText(fit(ctx, r.name, 440), 232, y + rowH / 2 - 2);
-    ctx.fillStyle = '#5B636E';
+    ctx.fillStyle = T.rowMuted;
     ctx.font = font(600, 22);
     ctx.fillText(fit(ctx, r.style, 440), 232, y + rowH / 2 + 28);
     ctx.textAlign = 'right';
-    ctx.fillStyle = '#111418';
+    ctx.fillStyle = T.rowText;
     ctx.font = font(800, 38);
     ctx.fillText(r.score, w - 92, y + rowH / 2 + 13);
   });
@@ -200,13 +225,13 @@ export function drawShare(canvas: HTMLCanvasElement, game: Game, L: ShareLabels,
     ctx.roundRect(x, aTop, aw, ah, 18);
     ctx.fill();
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#5B636E';
+    ctx.fillStyle = T.rowMuted;
     ctx.font = font(700, 18);
     ctx.fillText(fit(ctx, a.title.toUpperCase(), aw - 36), x + 20, aTop + ah * 0.26);
-    ctx.fillStyle = '#111418';
+    ctx.fillStyle = T.rowText;
     ctx.font = font(800, 30);
     ctx.fillText(fit(ctx, a.who, aw - 36), x + 20, aTop + ah * 0.57);
-    ctx.fillStyle = themeKey === 'dark' ? '#1D5FD6' : '#1D5FD6';
+    ctx.fillStyle = T.accent;
     ctx.font = font(600, 22);
     ctx.fillText(fit(ctx, a.detail, aw - 36), x + 20, aTop + ah * 0.84);
   });

@@ -37,6 +37,139 @@
   --off: #4a525d;
   color-scheme: dark;
 }
+/* Christmas: fir green ground, chalk text, gold actions (Farkle Christmas design system). Never light for the table. */
+:root[data-theme='christmas'] {
+  --bg: #0f3d2e;
+  --surface: #0b2e22;
+  --text: #ffffff;
+  --muted: #d7e6de;
+  --border: #5f8f7b;
+  --primary: #d4a64a;
+  --on-primary: #0b2e22;
+  --danger: #ff9aa0;
+  --danger-fill: #c8202f;
+  --warn: #f2c14e;
+  --warn-bg: #3d3412;
+  --seg: #0b2e22;
+  --disabled-bg: #1d5240;
+  --disabled-fg: #bcd3c8;
+  --off: #5f8f7b;
+  --marker-line: #ffffff;
+  --font: 'Nunito Variable', 'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  color-scheme: dark;
+}
+:root[data-theme='light'] {
+  --marker-line: #111418;
+}
+:root[data-theme='dark'] {
+  --marker-line: #ffffff;
+}
+.badge * {
+  stroke: var(--marker-line, #ffffff);
+}
+.badge text {
+  stroke: none;
+}
+.fx-lights {
+  display: block;
+  width: 100%;
+  height: clamp(36px, 7.5dvh, 66px);
+  flex-shrink: 0;
+  margin-bottom: -2px;
+  pointer-events: none;
+}
+.fx-ill {
+  display: block;
+  flex-shrink: 0;
+  overflow: visible;
+}
+.fx-ill:not(.fx-animated) * {
+  animation: none !important;
+}
+.fx-lights .glow,
+.fx-lights .tw {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fx-glow 2.4s ease-in-out infinite;
+}
+.fx-lights .tw {
+  animation-name: fx-tw;
+  animation-duration: 3s;
+}
+.fx-lights .bb {
+  animation: fx-lit 2.4s ease-in-out infinite;
+}
+.fx-ill .wob {
+  transform-box: fill-box;
+  transform-origin: 50% 92%;
+  animation: fx-wob 1.8s ease-in-out infinite;
+}
+.fx-ill .bob {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fx-bob 2.2s ease-in-out infinite;
+}
+.fx-ill .pulse,
+.fx-ill .glow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fx-glow 2.4s ease-in-out infinite;
+}
+@keyframes fx-glow {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+}
+@keyframes fx-lit {
+  0%,
+  100% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes fx-tw {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.55) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15) rotate(25deg);
+  }
+}
+@keyframes fx-wob {
+  0%,
+  100% {
+    transform: rotate(-5deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
+}
+@keyframes fx-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx-lights *,
+  .fx-ill * {
+    animation: none !important;
+  }
+}
 * {
   box-sizing: border-box;
 }
@@ -374,7 +507,7 @@ small {
   color: var(--danger);
 }
 .btn-danger-solid {
-  background: var(--danger);
+  background: var(--danger-fill, var(--danger));
   color: #fff;
 }
 .btn-quiet {
@@ -498,8 +631,8 @@ small {
   align-items: center;
   justify-content: center;
   font-weight: 800;
-  color: #111418;
   flex-shrink: 0;
+  overflow: visible;
 }
 .badge-stack {
   display: flex;
@@ -1019,7 +1152,7 @@ input[aria-invalid='true'] {
 .turn-bar .who strong {
   font-size: clamp(18px, 3dvh, 24px);
   font-weight: 800;
-  line-height: 1.1;
+  line-height: 1.25;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1451,4 +1584,39 @@ section > .eyebrow,
 .file-btn:focus-within {
   outline: 3px solid #e8a317;
   outline-offset: 2px;
+}
+
+.fx-lights-slim {
+  height: clamp(16px, 3.4dvh, 30px);
+}
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0;
+}
+.hot-pill,
+.hot-btn {
+  gap: 6px;
+}
+.hot-pill .fx-ill,
+.hot-btn .fx-ill {
+  display: inline-block;
+  vertical-align: middle;
+}
+.app-head:has(.final-star) {
+  position: relative;
+}
+.final-star {
+  position: absolute;
+  right: 12px;
+  top: 4px;
+  pointer-events: none;
+}
+@media (max-height: 600px) {
+  .fx-lights-hide-short,
+  .fx-lights-slim {
+    display: none;
+  }
 }

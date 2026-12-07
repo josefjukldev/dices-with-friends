@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ConfirmDialog, PlayerBadge, Segmented, Sheet } from '../components';
+import { Illustration, StarLights } from '../xmas';
 import { quickPicks } from '../../engine/quickPicks';
 import { bankStatus, turnTotal } from '../../engine/turn';
 import { validateManualStep } from '../../engine/validate';
@@ -83,6 +84,7 @@ export function TurnEntry() {
 
   return (
     <div className="screen turn">
+      <StarLights className="fx-lights-slim" />
       <header className="turn-bar">
         <PlayerBadge name={p.name} seat={p.seat} size={40} />
         <span className="who">
@@ -122,7 +124,7 @@ export function TurnEntry() {
         <div className="dice-box">
           {turn.hotDicePending ? (
             <span className="hot-pill" role="status">
-              🔥 {t('turn.hot')}
+              <Illustration name="comet" size={30} /> {t('turn.hot')}
             </span>
           ) : (
             <strong>{t('turn.diceLeft', { n: turn.diceKnown ? turn.diceRemaining : '?' })}</strong>
@@ -134,7 +136,7 @@ export function TurnEntry() {
           </span>
           {!turn.diceKnown && game.rules.hotDice && (
             <button type="button" className="chip hot-btn" onClick={hotDice}>
-              🔥 {t('turn.forceHot')}
+              <Illustration name="comet" size={26} /> {t('turn.forceHot')}
             </button>
           )}
         </div>

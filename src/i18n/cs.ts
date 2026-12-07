@@ -370,7 +370,7 @@ export const cs: Record<string, string> = {
 
   'set.language': 'Jazyk',
   'set.theme': 'Vzhled',
-  'set.system': 'Podle systému',
+  'set.christmas': 'Vánoční',
   'set.light': 'Světlý',
   'set.dark': 'Tmavý',
   'set.during': 'Během hry',

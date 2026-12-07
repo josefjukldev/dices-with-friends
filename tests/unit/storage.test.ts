@@ -94,6 +94,14 @@ describe('repository', () => {
     expect((await repo.getSettings()).language).toBe('en');
   });
 
+  it('starts on the Christmas theme and maps the old "system" value to it', async () => {
+    expect((await repo.getSettings()).theme).toBe('christmas');
+    await repo.saveSettings({ ...(await repo.getSettings()), theme: 'system' as never });
+    expect((await repo.getSettings()).theme).toBe('christmas');
+    await repo.saveSettings({ ...(await repo.getSettings()), theme: 'dark' });
+    expect((await repo.getSettings()).theme).toBe('dark');
+  });
+
   it('recent players are ordered by last use', async () => {
     await repo.upsertPlayer({ id: '1', name: 'Old', colour: '#000', lastUsedAt: 1 });
     await repo.upsertPlayer({ id: '2', name: 'New', colour: '#000', lastUsedAt: 2 });
