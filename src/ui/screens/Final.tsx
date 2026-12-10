@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ConfirmDialog, PlayerBadge } from '../components';
-import { Illustration } from '../xmas';
+import { Gingerbread } from '../xmas/Mascot';
 import { useGame } from '../../state/gameStore';
 import { useSync } from '../../state/syncStore';
 import { useT } from '../../i18n';
@@ -32,8 +32,8 @@ export function Final() {
   return (
     <div className="screen">
       <header className="app-head col">
-        <span className="final-star">
-          <Illustration name="star" size={72} animated />
+        <span className="final-mascot" aria-hidden="true">
+          <Gingerbread mood="dance" />
         </span>
         <span className="eyebrow">{t('final.over')}</span>
         <h1>{game.name}</h1>

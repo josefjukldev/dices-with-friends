@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { BottomNav, PlayerBadge, Sheet } from '../components';
-import { Illustration } from '../xmas';
+import { Gingerbread } from '../xmas/Mascot';
 import { ImportPreview } from './ImportPreview';
 import { decodePayload, payloadFromLink } from '../../storage/bundle';
 import { findDuplicateHints } from '../../review/crossGame';
@@ -77,7 +77,7 @@ export function Archive() {
         <div className="list">
           {loaded && all.length === 0 && (
             <div className="empty-state">
-              <Illustration name="snowflake" size={96} animated />
+              <Gingerbread mood="sleep" size={110} />
               <p className="muted center-text">{t('archive.empty')}</p>
             </div>
           )}

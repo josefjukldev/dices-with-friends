@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BottomNav, ConfirmDialog, PlayerBadge } from '../components';
 import { StarLights } from '../xmas';
+import { MascotFill } from '../xmas/Mascot';
 import { useGame } from '../../state/gameStore';
 import { listArchive } from '../../storage/repo';
 import type { Game } from '../../storage/types';
@@ -99,6 +100,7 @@ export function Home() {
             })}
           </div>
         </section>
+        <MascotFill mood={finished ? 'cheer' : 'wave'} />
       </main>
       <BottomNav active="home" />
       {confirmNew && (

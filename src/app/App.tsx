@@ -24,6 +24,7 @@ import { SYNC_INTERVAL_MS } from '../sync/config';
 import { Settings } from '../ui/screens/Settings';
 import { Stats } from '../ui/screens/Stats';
 import { LiveBoard } from '../ui/screens/LiveBoard';
+import { Backdrop } from '../ui/xmas/Backdrop';
 
 export function App() {
   const t = useT();
@@ -179,7 +180,10 @@ export function App() {
         </div>
       )}
       <div className={'frame' + (withSide ? ' has-side' : '')}>
-        <div className="frame-main">{screen}</div>
+        <div className="frame-main">
+          {route.name !== 'turn' && <Backdrop />}
+          {screen}
+        </div>
         {withSide && <LiveBoard />}
       </div>
     </>

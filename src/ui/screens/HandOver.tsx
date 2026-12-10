@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { PlayerBadge } from '../components';
 import { StarLights } from '../xmas';
+import { MascotFill } from '../xmas/Mascot';
 import { requiredMin } from '../../engine/turn';
 import { useGame } from '../../state/gameStore';
 import { useT } from '../../i18n';
@@ -73,6 +74,7 @@ export function HandOver() {
           <Timer game={game} />
           <span className="pill">{t('hand.needs', { n: req })}</span>
         </div>
+        <MascotFill mood={inFinal ? 'run' : 'wave'} />
       </main>
       <div className="action-bar single col">
         <button

@@ -1,14 +1,18 @@
 import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { paletteFor } from './palette';
-import { MARK } from './xmas/art';
 import { useT } from '../i18n';
+
+const PART_FILL = { c: '', w: '#FFFFFF', k: '#0B2E22' } as const;
 
 export function PlayerBadge({ name, seat, size = 40 }: { name: string; seat: number; size?: number }) {
   const p = paletteFor(seat);
-  const shape = (MARK[p.mark] ?? MARK.circle).split('@F').join(p.colour);
-  const letter = name.trim().charAt(0).toUpperCase();
-  const inner = `${shape}<text x="14" y="14" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="900" fill="${p.ink}" style="font-family:inherit">${letter.replace(/[<&>]/g, '')}</text>`;
+  const [lx, ly] = p.icon.at;
+  const letter = name.trim().charAt(0).toUpperCase().replace(/[<&>]/g, '');
+  // outline first (around the union of all parts), then the fills on top
+  const outline = p.icon.parts.map((q) => `<path d="${q.d}"/>`).join('');
+  const fills = p.icon.parts.map((q) => `<path d="${q.d}" fill="${q.f === 'c' ? p.colour : PART_FILL[q.f]}"/>`).join('');
+  const inner = `<g class="badge-line" fill="none" stroke-width="3.4" stroke-linejoin="round">${outline}</g>${fills}<text x="${lx}" y="${ly}" text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="900" fill="${p.ink}" style="font-family:inherit">${letter}</text>`;
   return (
     <svg aria-hidden="true" className="badge" width={size} height={size} viewBox="0 0 28 28" dangerouslySetInnerHTML={{ __html: inner }} />
   );

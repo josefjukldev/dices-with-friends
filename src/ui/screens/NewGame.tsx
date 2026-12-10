@@ -13,6 +13,7 @@ import { useT } from '../../i18n';
 import { useFmt } from '../format';
 import { navigate } from '../router';
 import { paletteFor } from '../palette';
+import { MascotFill } from '../xmas/Mascot';
 
 const defaultName = (lang: string) =>
   `Farkle – ${new Intl.DateTimeFormat(lang === 'cs' ? 'cs-CZ' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date())}`;
@@ -309,6 +310,7 @@ export function NewGame() {
             </section>
           </>
         )}
+        <MascotFill mood={step === 1 ? 'think' : 'cheer'} />
       </main>
       <div className="action-bar single">
         {step === 1 ? (

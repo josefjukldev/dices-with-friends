@@ -1,5 +1,6 @@
 import { paletteFor } from '../palette';
 import type { Game } from '../../storage/types';
+import { drawTaDa } from '../xmas/drawGinger';
 
 export interface ShareLabels {
   title: string;
@@ -68,34 +69,26 @@ const THEMES = {
   }
 } as const;
 
-function shapePath(ctx: CanvasRenderingContext2D, clip: string, x: number, y: number, s: number) {
-  ctx.beginPath();
-  if (clip.startsWith('circle')) {
-    ctx.arc(x + s / 2, y + s / 2, s / 2, 0, Math.PI * 2);
-    return;
-  }
-  if (clip.startsWith('inset')) {
-    ctx.roundRect(x + s * 0.06, y + s * 0.06, s * 0.88, s * 0.88, s * 0.2);
-    return;
-  }
-  const pts = [...clip.matchAll(/(-?[\d.]+)%?\s+(-?[\d.]+)%?(?=,|\))/g)].map((m) => [Number(m[1]) / 100, Number(m[2]) / 100]);
-  pts.forEach(([px, py], i) => (i ? ctx.lineTo(x + px * s, y + py * s) : ctx.moveTo(x + px * s, y + py * s)));
-  ctx.closePath();
-}
-
 function badge(ctx: CanvasRenderingContext2D, name: string, seat: number, x: number, y: number, s: number, outline = '#FFFFFF') {
   const p = paletteFor(seat);
-  shapePath(ctx, p.shape, x, y, s);
-  ctx.fillStyle = p.colour;
-  ctx.fill();
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s / 28, s / 28);
+  const paths = p.icon.parts.map((q) => ({ path: new Path2D(q.d), fill: q.f === 'c' ? p.colour : q.f === 'w' ? '#FFFFFF' : '#0B2E22' }));
   ctx.strokeStyle = outline;
-  ctx.lineWidth = Math.max(2, s * 0.05);
-  ctx.stroke();
+  ctx.lineWidth = 3.4;
+  ctx.lineJoin = 'round';
+  for (const q of paths) ctx.stroke(q.path);
+  for (const q of paths) {
+    ctx.fillStyle = q.fill;
+    ctx.fill(q.path);
+  }
   ctx.fillStyle = p.ink;
-  ctx.font = `800 ${s * 0.46}px system-ui, sans-serif`;
+  ctx.font = '900 11px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(name.trim().charAt(0).toUpperCase(), x + s / 2, y + s / 2 + s * 0.03);
+  ctx.fillText(name.trim().charAt(0).toUpperCase(), p.icon.at[0], p.icon.at[1] + 0.4);
+  ctx.restore();
 }
 
 function fit(ctx: CanvasRenderingContext2D, text: string, max: number): string {
@@ -217,6 +210,7 @@ export function drawShare(canvas: HTMLCanvasElement, game: Game, L: ShareLabels,
   // awards
   const aTop = listTop + rows.length * rowH + 30;
   const aw = (w - 128 - 40) / 3;
+  const awardsH = L.awards.length > 0 ? (rows.length > 5 ? 120 : 140) : 0;
   L.awards.slice(0, 3).forEach((a, i) => {
     const x = 64 + i * (aw + 20);
     ctx.fillStyle = T.surface;
@@ -235,6 +229,16 @@ export function drawShare(canvas: HTMLCanvasElement, game: Game, L: ShareLabels,
     ctx.font = font(600, 22);
     ctx.fillText(fit(ctx, a.detail, aw - 36), x + 20, aTop + ah * 0.84);
   });
+
+  // the Ta-da gingerbread fills the blank space above the footer, bottom right, when there is room for it
+  if (themeKey === 'christmas') {
+    const freeTop = aTop + awardsH + 24;
+    const freeH = h - 70 - freeTop;
+    if (freeH >= 190) {
+      const size = Math.min(freeH, 380);
+      drawTaDa(ctx, w - 64 - size * 0.88, h - 60 - size, size);
+    }
+  }
 
   // footer
   ctx.fillStyle = themeKey === 'colourful' ? '#C9D6F2' : T.muted;

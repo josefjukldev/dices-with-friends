@@ -1,5 +1,7 @@
 import { useEffect } from 'react';
 import { PlayerBadge } from '../components';
+import { Gingerbread } from '../xmas/Mascot';
+import { CELEBRATION_SCORE } from '../../engine/presets';
 import { turnTotal } from '../../engine/turn';
 import { applyTurn, currentPlayer, isFinished } from '../../engine/game';
 import { coreOf } from '../../state/gameModel';
@@ -36,6 +38,8 @@ export function Confirm({ route }: { route: Route }) {
     kind === 'bust' && bp && (game.consecutiveBusts[p.playerId] ?? 0) + 1 === bp.afterConsecutive ? Math.min(bp.points, score) : 0;
   const after = kind === 'bank' ? score + total : score - penalty;
 
+  const mood = kind === 'bust' ? 'cry' : total >= CELEBRATION_SCORE ? 'dance' : 'yum';
+
   return (
     <div className="screen">
       <header className="app-head">
@@ -44,6 +48,9 @@ export function Confirm({ route }: { route: Route }) {
         </span>
       </header>
       <main className="content center-v">
+        <div className="mascot-slot" aria-hidden="true">
+          <Gingerbread mood={mood} />
+        </div>
         <div className="row gap">
           <PlayerBadge name={p.name} seat={p.seat} size={44} />
           <h1>{kind === 'bank' ? t('confirm.banks', { name: p.name }) : t('confirm.busts', { name: p.name })}</h1>
