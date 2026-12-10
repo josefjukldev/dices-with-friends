@@ -6,7 +6,7 @@ import { ICONS } from './xmas/icons';
  * bauble, gift, bell, stocking), so colour is never the only signal. The initial sits inside the icon.
  */
 export const PALETTE: readonly { colour: string; ink: string; icon: IconDef }[] = [
-  { colour: '#C98B3E', ink: '#0B2E22', icon: ICONS.gingerbread },
+  { colour: '#D99A4E', ink: '#0B2E22', icon: ICONS.gingerbread },
   { colour: '#F2C14E', ink: '#0B2E22', icon: ICONS.star },
   { colour: '#46C686', ink: '#0B2E22', icon: ICONS.tree },
   { colour: '#FFFFFF', ink: '#0B2E22', icon: ICONS.snowman },
