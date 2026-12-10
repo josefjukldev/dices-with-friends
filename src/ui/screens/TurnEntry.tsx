@@ -5,6 +5,9 @@ import { Gingerbread } from '../xmas/Mascot';
 import type { Mood } from '../xmas/Mascot';
 import { CELEBRATION_SCORE } from '../../engine/presets';
 import { quickPicks } from '../../engine/quickPicks';
+import { scoreSelection } from '../../engine/score';
+import { countsOf } from '../../engine/types';
+import type { Face } from '../../engine/types';
 import { bankStatus, turnTotal } from '../../engine/turn';
 import { validateManualStep } from '../../engine/validate';
 import { useGame } from '../../state/gameStore';
@@ -15,9 +18,9 @@ import { navigate } from '../router';
 import { useRemaining } from '../hooks';
 import { Timer, currentOf, toTarget } from './shared';
 
-type Mode = 'manual' | 'quick';
-/** Manual entry is the default; a choice of Quick picks is remembered until the app is closed. */
-let lastMode: Mode = 'manual';
+type Mode = 'quick' | 'dice' | 'manual';
+/** Quick picks is the default; the last choice is remembered until the app is closed. */
+let lastMode: Mode = 'quick';
 
 export function TurnEntry() {
   const t = useT();
@@ -31,11 +34,13 @@ export function TurnEntry() {
   const [mode, setModeState] = useState<Mode>(lastMode);
   const [sheet, setSheet] = useState<'menu' | 'end' | 'rules' | null>(null);
   const [text, setText] = useState('');
+  const [count, setCount] = useState<number | null>(null); // two-step entry: how many dice, then which value
   const [dice, setDice] = useState<number | undefined>(undefined);
   const picks = useMemo(() => (game ? quickPicks(game.rules) : []), [game?.rules]); // eslint-disable-line react-hooks/exhaustive-deps
   const setMode = (m: Mode) => {
     lastMode = m;
     setModeState(m);
+    setCount(null);
   };
 
   useEffect(() => {
@@ -90,7 +95,7 @@ export function TurnEntry() {
   return (
     <div className="screen turn">
       <header className="turn-bar">
-        <PlayerBadge name={p.name} seat={p.seat} size={40} />
+        <PlayerBadge name={p.name} seat={p.seat} colour={p.colour} size={40} />
         <span className="who">
           <strong>{p.name}</strong>
           <small>
@@ -172,8 +177,9 @@ export function TurnEntry() {
           value={mode}
           label={t('turn.modeLabel')}
           options={[
-            { value: 'manual', label: t('turn.modeManual') },
-            { value: 'quick', label: t('turn.modeQuick') }
+            { value: 'quick', label: t('turn.modeQuick') },
+            { value: 'dice', label: t('turn.modeDice') },
+            { value: 'manual', label: t('turn.modeManual') }
           ]}
           onChange={setMode}
         />
@@ -183,7 +189,57 @@ export function TurnEntry() {
       </div>
 
       <main className="input-area">
-        {mode === 'manual' ? (
+        {mode === 'dice' ? (
+          <div className="dice-entry">
+            <h3 className="eyebrow">{count === null ? t('turn.diceHow') : t('turn.diceWhich', { n: count })}</h3>
+            <div className="dice-grid">
+              {count === null
+                ? [1, 2, 3, 4, 5, 6].map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      className="pick"
+                      disabled={turn.diceKnown && n > turn.diceRemaining}
+                      onClick={() => setCount(n)}
+                    >
+                      <strong>{n}</strong>
+                    </button>
+                  ))
+                : ([1, 2, 3, 4, 5, 6] as Face[]).map((face) => {
+                    const r = scoreSelection(countsOf({ [face]: count }), game.rules);
+                    return (
+                      <button
+                        key={face}
+                        type="button"
+                        className="pick"
+                        disabled={!r.valid}
+                        onClick={async () => {
+                          if (!r.valid) return;
+                          if (
+                            await add({
+                              points: r.points,
+                              source: 'quick',
+                              counts: countsOf({ [face]: count }),
+                              diceUsed: r.diceUsed,
+                              label: `${count}×${face}`
+                            })
+                          )
+                            setCount(null);
+                        }}
+                      >
+                        <strong>{face}</strong>
+                        <small>{r.valid ? `+${f.n(r.points)}` : t('turn.diceNone')}</small>
+                      </button>
+                    );
+                  })}
+            </div>
+            {count !== null && (
+              <button type="button" className="btn btn-outline" onClick={() => setCount(null)}>
+                ← {t('turn.diceBack')}
+              </button>
+            )}
+          </div>
+        ) : mode === 'manual' ? (
           <>
             <div className="manual-top">
               <div className={'manual-display' + (manualBad ? ' bad' : '')}>

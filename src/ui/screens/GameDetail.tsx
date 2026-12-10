@@ -7,7 +7,7 @@ import { translate, useT } from '../../i18n';
 import { useSettings } from '../../state/settingsStore';
 import { useFmt } from '../format';
 import { navigate } from '../router';
-import { paletteFor } from '../palette';
+import { paletteOf } from '../palette';
 import { ShareDialog } from './ShareDialog';
 import { SendDialog } from './SendDialog';
 
@@ -62,6 +62,7 @@ export function GameDetail({ id, fresh = false }: { id: string; fresh?: boolean 
   }
   const review = game.review;
   const nameOf = (pid: string) => game.players.find((p) => p.playerId === pid)?.name ?? '';
+  const colourOf = (pid: string) => game.players.find((p) => p.playerId === pid)?.colour;
   const seatOf = (pid: string) => game.players.find((p) => p.playerId === pid)?.seat ?? 0;
   const tr = (k: string, p?: Record<string, string | number>) => translate(lang, k, p);
   const headline = tr(`headline.${review.headline.key}`, review.headline.params);
@@ -147,7 +148,7 @@ export function GameDetail({ id, fresh = false }: { id: string; fresh?: boolean 
               {ranking.map((r) => (
                 <div key={r.playerId} className="row gap rank-row">
                   <strong className="rank">{tieOf(r.rank) ? t('final.tie', { n: r.rank }) : r.rank}</strong>
-                  <PlayerBadge name={nameOf(r.playerId)} seat={seatOf(r.playerId)} size={32} />
+                  <PlayerBadge name={nameOf(r.playerId)} seat={seatOf(r.playerId)} colour={colourOf(r.playerId)} size={32} />
                   <strong className="grow">{nameOf(r.playerId)}</strong>
                   <strong className="score-sm">{f.n(r.score)}</strong>
                 </div>
@@ -157,7 +158,7 @@ export function GameDetail({ id, fresh = false }: { id: string; fresh?: boolean 
             <div className="list tight">
               {review.awards.map((a, i) => (
                 <div key={i} className="card row gap">
-                  <PlayerBadge name={nameOf(a.playerId)} seat={seatOf(a.playerId)} size={36} />
+                  <PlayerBadge name={nameOf(a.playerId)} seat={seatOf(a.playerId)} colour={colourOf(a.playerId)} size={36} />
                   <span className="grow col">
                     <small className="eyebrow">{tr(`award.${a.key}.title`)}</small>
                     <strong>{nameOf(a.playerId)}</strong>
@@ -176,7 +177,7 @@ export function GameDetail({ id, fresh = false }: { id: string; fresh?: boolean 
               return (
                 <div key={r.playerId} className="card col">
                   <div className="row gap">
-                    <PlayerBadge name={rt.who} seat={seatOf(r.playerId)} size={40} />
+                    <PlayerBadge name={rt.who} seat={seatOf(r.playerId)} colour={colourOf(r.playerId)} size={40} />
                     <span className="grow col">
                       <strong>{rt.who}</strong>
                       <strong className="primary">
@@ -211,7 +212,7 @@ export function GameDetail({ id, fresh = false }: { id: string; fresh?: boolean 
             {[...turns].reverse().map((x) => (
               <div key={x.id} className="card row gap">
                 <small className="muted w34">R{x.round}</small>
-                <PlayerBadge name={nameOf(x.playerId)} seat={seatOf(x.playerId)} size={28} />
+                <PlayerBadge name={nameOf(x.playerId)} seat={seatOf(x.playerId)} colour={colourOf(x.playerId)} size={28} />
                 <strong className="grow">{nameOf(x.playerId)}</strong>
                 <small className="muted">{f.n(x.scoreAfter)}</small>
                 <strong className={x.result === 'banked' ? '' : 'danger'}>
@@ -306,7 +307,7 @@ function ScoreChart({ game, turns }: { game: Game; turns: Turn[] }) {
             <g key={p.playerId}>
               <polyline
                 fill="none"
-                stroke={paletteFor(p.seat).colour}
+                stroke={paletteOf(p.seat, p.colour).colour}
                 strokeWidth="3"
                 strokeLinejoin="round"
                 points={pts.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ')}
@@ -315,7 +316,7 @@ function ScoreChart({ game, turns }: { game: Game; turns: Turn[] }) {
                 cx={X(pts.length - 1)}
                 cy={Y(pts[pts.length - 1])}
                 r="6"
-                fill={paletteFor(p.seat).colour}
+                fill={paletteOf(p.seat, p.colour).colour}
                 stroke="var(--surface)"
                 strokeWidth="2"
               />
@@ -332,7 +333,7 @@ function ScoreChart({ game, turns }: { game: Game; turns: Turn[] }) {
       <div className="grid2">
         {series.map(({ p, pts }) => (
           <div key={p.playerId} className="card row gap">
-            <PlayerBadge name={p.name} seat={p.seat} size={24} />
+            <PlayerBadge name={p.name} seat={p.seat} colour={p.colour} size={24} />
             <strong className="grow">{p.name}</strong>
             <span className="muted">{f.n(pts[pts.length - 1])}</span>
           </div>

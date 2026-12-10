@@ -36,6 +36,7 @@ export function ShareDialog({ game, onClose }: { game: Game; onClose: () => void
         rank: ranking.filter((x) => x.rank === r.rank).length > 1 ? tr('final.tie', { n: r.rank }) : String(r.rank),
         name: nameOf(r.playerId),
         seat: seatOf(r.playerId),
+        colour: game.players.find((p) => p.playerId === r.playerId)?.colour,
         score: f.n(r.score),
         style: tr(`style.${review.players[r.playerId].style}.name`)
       })),

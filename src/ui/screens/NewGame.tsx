@@ -12,8 +12,8 @@ import { getPosition } from '../../platform/geolocation';
 import { useT } from '../../i18n';
 import { useFmt } from '../format';
 import { navigate } from '../router';
-import { paletteFor } from '../palette';
-import { MascotFill } from '../xmas/Mascot';
+import { PALETTE, paletteFor } from '../palette';
+import { GingerCrew, MascotFill } from '../xmas/Mascot';
 
 const defaultName = (lang: string) =>
   `Farkle – ${new Intl.DateTimeFormat(lang === 'cs' ? 'cs-CZ' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date())}`;
@@ -24,7 +24,10 @@ export function NewGame() {
   const settings = useSettings((s) => s.settings);
   const createGame = useGame((s) => s.createGame);
   const [name, setName] = useState(() => defaultName(settings.language));
-  const [players, setPlayers] = useState<string[]>(['', '']);
+  const [players, setPlayersRaw] = useState<string[]>(['', '']);
+  // icon (palette index) of every player, in the same order as the names; tap the icon to change it
+  const [icons, setIcons] = useState<number[]>([0, 1]);
+  const [pickFor, setPickFor] = useState<number | null>(null);
   const [recent, setRecent] = useState<Player[]>([]);
   const [presets, setPresets] = useState<Preset[]>([]);
   const [rules, setRules] = useState<RuleSet>(HOUSE_RULES);
@@ -49,7 +52,10 @@ export function NewGame() {
       setRecent(rp);
       setPresets(ps);
       const last = settings.lastPlayerIds.map((id) => rp.find((p) => p.id === id)?.name).filter((n): n is string => !!n);
-      if (last.length >= 2) setPlayers(last);
+      if (last.length >= 2) {
+        setPlayersRaw(last);
+        setIcons(last.map((_, i) => i));
+      }
       const all = [...BUILT_IN_PRESETS, ...ps.map((p) => p.rules)];
       setRules(all.find((r) => r.id === settings.defaultPresetId) ?? HOUSE_RULES);
     })();
@@ -64,16 +70,49 @@ export function NewGame() {
   const valid = step1Ok && endErrs.length === 0;
   const allRules = [...BUILT_IN_PRESETS, ...presets.map((p) => p.rules)];
 
+  // every change of the list keeps the icons the same length; a new player gets the first icon nobody has
+  const setPlayers = (fn: string[] | ((p: string[]) => string[])) => {
+    const next = typeof fn === 'function' ? fn(players) : fn;
+    setPlayersRaw(next);
+    setIcons((old) => {
+      const out = old.slice(0, next.length);
+      while (out.length < next.length) out.push(PALETTE.findIndex((_, k) => !out.includes(k)));
+      return out;
+    });
+  };
   const setPlayer = (i: number, v: string) => setPlayers((p) => p.map((x, k) => (k === i ? v : x)));
-  const move = (i: number, d: number) =>
-    setPlayers((p) => {
-      const j = i + d;
-      if (j < 0 || j >= p.length) return p;
-      const c = [...p];
-      [c[i], c[j]] = [c[j], c[i]];
+  const pickIcon = (i: number, idx: number) => {
+    setIcons((old) => {
+      const c = [...old];
+      const other = c.indexOf(idx);
+      if (other >= 0 && other !== i) c[other] = c[i]; // swap with whoever had it
+      c[i] = idx;
       return c;
     });
-  const shuffle = () => setPlayers((p) => [...p].sort(() => Math.random() - 0.5));
+    setPickFor(null);
+  };
+  const move = (i: number, d: number) => {
+    const j = i + d;
+    if (j < 0 || j >= players.length) return;
+    const c = [...players];
+    [c[i], c[j]] = [c[j], c[i]];
+    const ic = [...icons];
+    [ic[i], ic[j]] = [ic[j], ic[i]];
+    setPlayersRaw(c);
+    setIcons(ic);
+    setPickFor(null);
+  };
+  const shuffle = () => {
+    const order = players.map((_, i) => i).sort(() => Math.random() - 0.5);
+    setPlayersRaw(order.map((i) => players[i]));
+    setIcons(order.map((i) => icons[i]));
+    setPickFor(null);
+  };
+  const removePlayer = (i: number) => {
+    setPlayersRaw(players.filter((_, k) => k !== i));
+    setIcons(icons.filter((_, k) => k !== i));
+    setPickFor(null);
+  };
   const addPlayer = (n = '') => setPlayers((p) => (p.length >= 8 ? p : [...p.filter((x, i) => x.trim() || i < 2 || n === ''), n]));
 
   const errOf = (i: number): string | undefined =>
@@ -89,7 +128,7 @@ export function NewGame() {
     setBusy(true);
     await createGame({
       name,
-      players: players.map((n, i) => ({ name: n, colour: paletteFor(i).colour })),
+      players: players.map((n, i) => ({ name: n, colour: (PALETTE[icons[i]] ?? paletteFor(i)).colour })),
       rules,
       end,
       placeLabel: saveLoc ? place : undefined
@@ -138,7 +177,15 @@ export function NewGame() {
                 {players.map((p, i) => (
                   <div key={i}>
                     <div className="row gap">
-                      <PlayerBadge name={p || '?'} seat={i} size={40} />
+                      <button
+                        type="button"
+                        className="badge-btn"
+                        aria-label={t('new.changeIcon', { n: i + 1 })}
+                        aria-expanded={pickFor === i}
+                        onClick={() => setPickFor(pickFor === i ? null : i)}
+                      >
+                        <PlayerBadge name={p || '?'} seat={i} colour={PALETTE[icons[i]]?.colour} size={40} />
+                      </button>
                       <input
                         aria-label={t('new.playerN', { n: i + 1 })}
                         placeholder={t('new.playerN', { n: i + 1 })}
@@ -171,11 +218,26 @@ export function NewGame() {
                         className="icon-btn"
                         aria-label={t('new.remove', { n: i + 1 })}
                         disabled={players.length <= 2}
-                        onClick={() => setPlayers((x) => x.filter((_, k) => k !== i))}
+                        onClick={() => removePlayer(i)}
                       >
                         ✕
                       </button>
                     </div>
+                    {pickFor === i && (
+                      <div className="icon-picker" role="group" aria-label={t('new.pickIcon')}>
+                        {PALETTE.map((c, k) => (
+                          <button
+                            key={k}
+                            type="button"
+                            aria-pressed={icons[i] === k}
+                            aria-label={c.icon.key}
+                            onClick={() => pickIcon(i, k)}
+                          >
+                            <PlayerBadge name={p || '?'} seat={k} colour={c.colour} size={40} />
+                          </button>
+                        ))}
+                      </div>
+                    )}
                     {(touched || p.length > 0) && errOf(i) && p.length > 0 && <small className="err">{errOf(i)}</small>}
                   </div>
                 ))}
@@ -309,7 +371,7 @@ export function NewGame() {
             </section>
           </>
         )}
-        <MascotFill mood={step === 1 ? 'think' : 'cheer'} />
+        {step === 1 ? <GingerCrew /> : <MascotFill mood="cheer" />}
       </main>
       <div className="action-bar single">
         {step === 1 ? (

@@ -72,6 +72,7 @@ for (const vp of VIEWPORTS) {
     await page.getByRole('button', { name: 'Start game' }).click();
     await expectFits(page, 'hand-over');
     await startTurn(page);
+    await page.getByRole('button', { name: 'Manual', exact: true }).click();
     await expectFits(page, 'turn: manual');
     for (const k of ['3', '5', '0']) await page.locator('.keypad4').getByRole('button', { name: k, exact: true }).click();
     await page.getByRole('button', { name: 'Add step' }).click();
@@ -109,7 +110,7 @@ test('dark mode and Czech still fit on the smallest phone', async ({ page }) => 
   await startGame(page, ['Anna', 'Bohumil']);
   await expectFits(page, 'cs hand-over');
   await startTurn(page);
-  await expectFits(page, 'cs turn manual');
-  await page.getByRole('button', { name: 'Rychlé volby', exact: true }).click();
   await expectFits(page, 'cs turn quick');
+  await page.getByRole('button', { name: 'Ručně', exact: true }).click();
+  await expectFits(page, 'cs turn manual');
 });

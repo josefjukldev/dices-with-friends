@@ -156,11 +156,22 @@ test('validation: duplicate names disable Start', async ({ page }) => {
   await page.screenshot({ path: 'shots/12-validation.png' });
 });
 
-test('turn screen: manual entry is the default, quick picks is the second view, no dice picker', async ({ page }) => {
+test('turn screen: quick picks is the default, then by dice, manual last; no dice picker', async ({ page }) => {
   await fresh(page);
   await startGame(page, ['Ann', 'Bob']);
   await startTurn(page);
-  // manual view first, calculator keys only (no +50 / +100, no dice picker)
+  // quick picks first and selected; straight is 2,000; two-step dice entry in the middle; manual last
+  await expect(page.getByRole('button', { name: 'Quick picks', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: /^Straight \+2,000/ })).toBeVisible();
+  const modes = await page.locator('.mode-row .seg button').allTextContents();
+  expect(modes).toEqual(['Quick picks', 'By dice', 'Manual']);
+  await page.getByRole('button', { name: 'By dice', exact: true }).click();
+  await page.getByRole('button', { name: '4', exact: true }).click(); // how many dice
+  await page.getByRole('button', { name: /^5\s*\+1,000/ }).click(); // which value
+  await expect(page.locator('.turn-total')).toHaveText('1,000');
+  await expect(page.getByText('Dice left: 2')).toBeVisible();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.getByRole('button', { name: 'Manual', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Manual', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('button', { name: '+50' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '+100' })).toHaveCount(0);
@@ -238,6 +249,7 @@ test.describe('accessibility (axe, WCAG 2.1 AA)', () => {
       await page.getByRole('button', { name: 'Start game' }).click();
       await scan(page, 'hand-over');
       await startTurn(page);
+      await page.getByRole('button', { name: 'Manual', exact: true }).click();
       await scan(page, 'turn entry manual');
       await quick(page);
       await page.getByRole('button', { name: /^3×4 \+/ }).click();

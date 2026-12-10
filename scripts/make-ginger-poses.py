@@ -1,15 +1,17 @@
-"""Builds the single-piece gingerbread silhouettes (one outline per pose) into src/ui/xmas/gingerPoses.ts.
+"""Builds the gingerbread silhouettes (one outline per piece and pose) into src/ui/xmas/gingerPoses.ts.
 Poses follow the character moodboard: hello, running, uh-oh, proud, ta-da, thinking, sleepy, yum, plus a neutral stand.
 Run: python3 scripts/make-ginger-poses.py   (needs shapely)
 
-Every limb is a polyline (shoulder, elbow, hand) thickened into a chubby capsule; the union of head, torso and limbs is
-the one silhouette. `front` limbs are also drawn on top of the body with their own contour (a hand on the chin, hands on
-the hips), which is a drawing detail only: the figure is still one piece of dough."""
+Every limb is a polyline (shoulder, elbow, hand) thickened into a chubby capsule. Head and torso are one piece of
+dough; arms and legs are separate pieces with a clear GAP between them and the body (and between the two legs), like a
+paper puppet. `front` limbs are also drawn on top of the body with their own contour (a hand on the chin, hands on
+the hips); they are only joined to the shoulder region by that overlap."""
 import math
-from shapely.geometry import Point, LineString
+from shapely.geometry import Point, LineString, box
 from shapely.ops import unary_union
 
-R_ARM, R_LEG = 9.4, 10.6
+R_ARM, R_LEG = 9.0, 9.0
+GAP = 4.5
 
 
 def cap(pts, r):
@@ -21,28 +23,28 @@ def head():
 
 
 def torso():
-    return cap([(60, 60), (60, 88)], 20)
+    return box(51, 62, 69, 86).buffer(9, 16)
 
 
 LEGS = {
-    'stand': [[(50, 86), (46, 123)], [(70, 86), (74, 123)]],
-    'wide': [[(49, 86), (41, 123)], [(71, 86), (79, 123)]],
-    'close': [[(52, 86), (51, 123)], [(68, 86), (69, 123)]],
-    'run': [[(54, 88), (41, 108), (27, 119)], [(67, 88), (86, 103), (86, 123)]],
-    'jump': [[(52, 88), (40, 110), (26, 103)], [(68, 88), (79, 112), (73, 128)]],
+    'stand': [[(48, 102), (47, 124)], [(72, 102), (73, 124)]],
+    'wide': [[(47, 102), (39, 124)], [(73, 102), (81, 124)]],
+    'close': [[(49, 102), (49, 124)], [(71, 102), (71, 124)]],
+    'run': [[(54, 102), (41, 112), (27, 121)], [(68, 102), (86, 108), (86, 124)]],
+    'jump': [[(52, 102), (40, 112), (26, 106)], [(68, 102), (79, 114), (73, 128)]],
 }
 
 # arms: (points, front, cuff). `front` arms are drawn again on top of the body; `cuff` is False where the hand hides it.
 ARMS = {
-    'stand': [([(45, 66), (24, 78), (18, 94)], False, True), ([(75, 66), (96, 78), (102, 94)], False, True)],
-    'hello': [([(45, 66), (24, 78), (18, 94)], False, True), ([(75, 66), (96, 52), (103, 29)], False, True)],
-    'run': [([(45, 66), (28, 74), (15, 60)], False, True), ([(75, 66), (95, 74), (101, 54)], False, True)],
-    'uhoh': [([(45, 68), (24, 66), (34, 49)], True, False), ([(75, 68), (96, 66), (86, 49)], True, False)],
-    'proud': [([(45, 66), (19, 77), (41, 94)], True, False), ([(75, 66), (101, 77), (79, 94)], True, False)],
-    'tada': [([(45, 64), (24, 52), (13, 31)], False, True), ([(75, 64), (96, 52), (107, 31)], False, True)],
-    'think': [([(45, 66), (24, 78), (18, 94)], False, True), ([(76, 70), (82, 90), (63, 65)], True, False)],
-    'sleepy': [([(45, 68), (28, 86), (22, 104)], False, True), ([(75, 66), (99, 62), (77, 41)], True, False)],
-    'yum': [([(45, 66), (24, 78), (18, 94)], False, True), ([(75, 66), (96, 70), (100, 50)], True, False)],
+    'stand': [([(28, 68), (20, 84), (17, 102)], False, True), ([(92, 68), (100, 84), (103, 102)], False, True)],
+    'hello': [([(28, 68), (20, 84), (17, 102)], False, True), ([(92, 64), (102, 48), (104, 28)], False, True)],
+    'run': [([(28, 68), (14, 72), (10, 54)], False, True), ([(92, 68), (106, 74), (104, 54)], False, True)],
+    'uhoh': [([(28, 72), (19, 58), (36, 48)], True, False), ([(92, 72), (101, 58), (84, 48)], True, False)],
+    'proud': [([(28, 66), (15, 80), (38, 96)], True, False), ([(92, 66), (105, 80), (82, 96)], True, False)],
+    'tada': [([(28, 62), (14, 50), (10, 30)], False, True), ([(92, 62), (106, 50), (110, 30)], False, True)],
+    'think': [([(28, 68), (20, 84), (17, 102)], False, True), ([(92, 70), (99, 86), (70, 64)], True, False)],
+    'sleepy': [([(28, 68), (20, 86), (17, 104)], False, True), ([(92, 66), (103, 56), (80, 42)], True, False)],
+    'yum': [([(28, 68), (20, 84), (17, 102)], False, True), ([(92, 68), (103, 66), (101, 50)], True, False)],
 }
 POSES = {
     'stand': ('stand', 'stand'),
@@ -57,12 +59,33 @@ POSES = {
 }
 
 
-def build(arm, leg):
-    parts = [head(), torso()]
-    parts += [cap(p, R_ARM) for p, _, _ in ARMS[arm]]
-    parts += [cap(p, R_LEG) for p in LEGS[leg]]
-    u = unary_union(parts)
-    return u.buffer(4.5, 24).buffer(-4.5, 24)  # soft armpits and crotch like a cookie cutter
+def largest(g):
+    if hasattr(g, 'geoms'):
+        g = max(g.geoms, key=lambda x: x.area)
+    return g
+
+
+def round_off(g, r=1.6):
+    return g.buffer(-r, 12).buffer(r, 12)
+
+
+def build(arm, leg, gap=GAP, r_arm=R_ARM, r_leg=R_LEG, legs=None, arms=None):
+    """Returns (body piece, [limb pieces], [front arm pieces]). Arms are placed clear of the body; legs and the
+    non-front arms are also trimmed so a gap of at least `gap` always remains."""
+    base = unary_union([head(), torso()]).buffer(4.5, 24).buffer(-4.5, 24)  # soft neck
+    keep = base.buffer(gap, 24)
+    pieces, fronts = [], []
+    for p, front, cuff in (arms or ARMS)[arm]:
+        shape = cap(p, r_arm)
+        a = shape if front else round_off(largest(shape.difference(keep)))
+        pieces.append(a)
+        if front:
+            fronts.append(a)
+    placed = []
+    for p in (legs or LEGS)[leg]:
+        cut = unary_union([keep] + [q.buffer(gap, 24) for q in placed])
+        placed.append(round_off(largest(cap(p, r_leg).difference(cut))))
+    return base, pieces + placed, fronts
 
 
 def path(geom, nd=1):
@@ -100,11 +123,11 @@ out += '// the limbs drawn in front of the body.\n'
 out += 'export type Pose = ' + ' | '.join(f"'{k}'" for k in POSES) + ';\n'
 out += 'export const POSES: Record<Pose, { body: string; inner: string; icing: string; front: string }> = {\n'
 for name, (arm, leg) in POSES.items():
-    shape = build(arm, leg)
-    inner = shape.buffer(-3.6, 16)
+    base, limbs, fronts = build(arm, leg)
+    shape = unary_union([base] + limbs)
+    inner = unary_union([g.buffer(-3.6, 16) for g in [base] + limbs])
     z = [tip_wave(p, 6.5, 7.2) for p, _, cuff in ARMS[arm] if cuff]
     z += [tip_wave(p, 7, 8.2) for p in LEGS[leg]]
-    fronts = [cap(p, R_ARM) for p, front, _ in ARMS[arm] if front]
     front = '' if not fronts else '|'.join(path(f) for f in fronts)
     out += (
         f"  {name}: {{\n    body: '{path(shape)}',\n    inner: '{path(inner)}',\n"
@@ -113,3 +136,25 @@ for name, (arm, leg) in POSES.items():
 out += '};\n'
 open('src/ui/xmas/gingerPoses.ts', 'w').write(out)
 print(len(out))
+
+# ---- the player icon (28x28 grid): the same figure, arms and legs clearly apart from head and body ----
+from shapely.affinity import affine_transform
+
+ICON_ARMS = {'icon': [([(22, 68), (14, 84), (12, 98)], False, True), ([(98, 68), (106, 84), (108, 98)], False, True)]}
+ICON_LEGS = {'icon': [[(46, 102), (45, 124)], [(74, 102), (75, 124)]]}
+base, limbs, _ = build('icon', 'icon', gap=10, r_arm=8, r_leg=8, legs=ICON_LEGS, arms=ICON_ARMS)
+K = 0.2
+tf = lambda g: affine_transform(g, [K, 0, 0, K, 14 - 60 * K, 1.4 - 8 * K])
+tips = [ICON_ARMS['icon'][0][0][-1], ICON_ARMS['icon'][1][0][-1], ICON_LEGS['icon'][0][-1], ICON_LEGS['icon'][1][-1]]
+ic = '// Generated by scripts/make-ginger-poses.py: the gingerbread player icon (28x28 grid), limbs apart from the body.\n'
+ic += 'export const GINGER_ICON_PARTS: { f: \'c\' | \'w\' | \'k\'; d: string }[] = [\n'
+for g in [base] + limbs:
+    ic += f"  {{ f: 'c', d: '{path(tf(g), 2)}' }},\n"
+for x, y in tips:
+    x2, y2 = x * K + 14 - 60 * K, (y - 5) * K + 1.4 - 8 * K
+    ic += f"  {{ f: 'w', d: 'M{x2 + 1.3:.2f} {y2:.2f}A1.3 1.3 0 1 1 {x2 - 1.3:.2f} {y2:.2f}A1.3 1.3 0 1 1 {x2 + 1.3:.2f} {y2:.2f}Z' }},\n"
+for ex in (50, 70):
+    x2, y2 = ex * K + 14 - 60 * K, 34 * K + 1.4 - 8 * K - 0.2
+    ic += f"  {{ f: 'k', d: 'M{x2 + 1.0:.2f} {y2:.2f}A1 1 0 1 1 {x2 - 1.0:.2f} {y2:.2f}A1 1 0 1 1 {x2 + 1.0:.2f} {y2:.2f}Z' }},\n"
+ic += '];\n'
+open('src/ui/xmas/gingerIcon.ts', 'w').write(ic)

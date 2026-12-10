@@ -51,7 +51,7 @@ export function Illustration({
 export function StarLights({ className }: { className?: string }) {
   return (
     <svg
-      viewBox="0 0 380 66"
+      viewBox="-8 -10 396 84"
       preserveAspectRatio="xMidYMin meet"
       aria-hidden="true"
       className={'fx-lights' + (className ? ' ' + className : '')}

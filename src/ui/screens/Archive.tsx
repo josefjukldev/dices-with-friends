@@ -96,7 +96,7 @@ export function Archive() {
             const w = g.players.find((p) => p.playerId === g.result?.winnerIds[0]);
             return (
               <a key={g.id} href={`#/game/${g.id}`} className="card row gap link-card">
-                {w && <PlayerBadge name={w.name} seat={w.seat} size={44} />}
+                {w && <PlayerBadge name={w.name} seat={w.seat} colour={w.colour} size={44} />}
                 <span className="grow col">
                   <strong>{g.name}</strong>
                   <small className="muted">

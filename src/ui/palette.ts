@@ -17,3 +17,7 @@ export const PALETTE: readonly { colour: string; ink: string; icon: IconDef }[] 
 ];
 
 export const paletteFor = (seat: number) => PALETTE[seat % PALETTE.length];
+
+/** A player's icon: the one picked when the game was made (stored as its colour), else the one for the seat. */
+export const paletteOf = (seat: number, colour?: string) =>
+  PALETTE.find((c) => c.colour.toLowerCase() === colour?.toLowerCase()) ?? paletteFor(seat);

@@ -20,7 +20,7 @@ describe('scoreSelection worked examples (03 section 9)', () => {
   it('7 four 1s', () => expect(pts({ 1: 4 })).toEqual([2000, 4]));
   it('8 four 4s multiplier', () => expect(pts({ 4: 4 })).toEqual([800, 4]));
   it('9 two triples', () => expect(pts({ 3: 3, 5: 3 })).toEqual([800, 6]));
-  it('10 straight', () => expect(pts({ 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1 })).toEqual([1000, 6]));
+  it('10 straight', () => expect(pts({ 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1 })).toEqual([2000, 6]));
   it('11 dead dice 2:2', () => expect(pts({ 2: 2 })).toBe('dead-die-2'));
   it('12 dead die 2', () => expect(pts({ 1: 1, 2: 1 })).toBe('dead-die-2'));
   it('13 three 5s in off mode', () => expect(pts({ 5: 3 }, { ...HOUSE_RULES, nOfKindMode: 'off' })).toEqual([500, 3]));
@@ -59,5 +59,27 @@ describe('rule variations', () => {
   });
   it('table mode without a table is invalid', () => {
     expect(pts({ 2: 4 }, { ...HOUSE_RULES, nOfKindMode: 'table' })).toBe('dead-die-2');
+  });
+});
+
+import { leadStatus } from '../../src/engine/ranking';
+import { quickPicks } from '../../src/engine/quickPicks';
+
+describe('review changes', () => {
+  it('house straight quick pick is 2,000, classic stays 1,500', () => {
+    expect(quickPicks(HOUSE_RULES).find((q) => q.key === 'straight')?.points).toBe(2000);
+    expect(quickPicks(CLASSIC_RULES).find((q) => q.key === 'straight')?.points).toBe(1500);
+  });
+  it('two-step dice entry: count and value give the points (4 dice of 5 = 1,000)', () => {
+    const r = scoreSelection(countsOf({ 5: 4 }), HOUSE_RULES);
+    expect(r.valid && r.points).toBe(1000);
+    expect(scoreSelection(countsOf({ 3: 2 }), HOUSE_RULES).valid).toBe(false);
+    expect(scoreSelection(countsOf({ 2: 1 }), HOUSE_RULES).valid).toBe(false);
+  });
+  it('lead status: points behind the best, points ahead of the next, or level', () => {
+    const s = { a: 1200, b: 500, c: 800 };
+    expect(leadStatus(s, 'b')).toEqual({ kind: 'behind', points: 700 });
+    expect(leadStatus(s, 'a')).toEqual({ kind: 'ahead', points: 400 });
+    expect(leadStatus({ a: 0, b: 0 }, 'a')).toEqual({ kind: 'tied', points: 0 });
   });
 });

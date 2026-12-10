@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BottomNav, ConfirmDialog, PlayerBadge } from '../components';
 import { StarLights } from '../xmas';
-import { MascotFill } from '../xmas/Mascot';
+import { DiceHero } from '../xmas/Mascot';
 import { useGame } from '../../state/gameStore';
 import { listArchive } from '../../storage/repo';
 import type { Game } from '../../storage/types';
@@ -14,12 +14,14 @@ export function Home() {
   const f = useFmt();
   const game = useGame((s) => s.game);
   const forget = useGame((s) => s.forget);
-  const [recent, setRecent] = useState<Game[]>([]);
+  const [all, setAll] = useState<Game[]>([]);
+  const [showAll, setShowAll] = useState(false);
+  const recent = showAll ? all : all.slice(0, 3);
   const [confirmNew, setConfirmNew] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
 
   useEffect(() => {
-    listArchive().then((g) => setRecent(g.slice(0, 3)));
+    listArchive().then(setAll);
   }, [game]);
 
   const finished = game?.status === 'finishedPending';
@@ -51,7 +53,7 @@ export function Home() {
             <div className="row gap">
               <span className="badge-stack">
                 {game.players.map((p) => (
-                  <PlayerBadge key={p.playerId} name={p.name} seat={p.seat} size={30} />
+                  <PlayerBadge key={p.playerId} name={p.name} seat={p.seat} colour={p.colour} size={30} />
                 ))}
               </span>
               <span className="muted small">{t('home.playersRound', { n: game.players.length, r: game.round })}</span>
@@ -70,10 +72,10 @@ export function Home() {
         <section>
           <div className="row between">
             <h2 className="eyebrow">{t('home.recent')}</h2>
-            {recent.length > 0 && (
-              <a href="#/archive" className="link">
-                {t('home.seeAll')}
-              </a>
+            {all.length > 3 && (
+              <button type="button" className="link-btn" aria-expanded={showAll} onClick={() => setShowAll((v) => !v)}>
+                {showAll ? t('home.showLess') : t('home.showAll', { n: all.length })}
+              </button>
             )}
           </div>
           {recent.length === 0 && <p className="muted hide-mid">{t('archive.empty')}</p>}
@@ -82,7 +84,7 @@ export function Home() {
               const w = g.players.find((p) => p.playerId === g.result?.winnerIds[0]);
               return (
                 <a key={g.id} href={`#/game/${g.id}`} className="card row gap link-card">
-                  {w && <PlayerBadge name={w.name} seat={w.seat} size={40} />}
+                  {w && <PlayerBadge name={w.name} seat={w.seat} colour={w.colour} size={40} />}
                   <span className="grow col">
                     <strong>{g.name}</strong>
                     <small className="muted">
@@ -100,7 +102,7 @@ export function Home() {
             })}
           </div>
         </section>
-        {!game && <MascotFill mood="wave" />}
+        <DiceHero />
       </main>
       <BottomNav active="home" />
       {confirmNew && (
