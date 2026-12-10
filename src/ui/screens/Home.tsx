@@ -100,7 +100,7 @@ export function Home() {
             })}
           </div>
         </section>
-        <MascotFill mood={finished ? 'cheer' : 'wave'} />
+        {!game && <MascotFill mood="wave" />}
       </main>
       <BottomNav active="home" />
       {confirmNew && (

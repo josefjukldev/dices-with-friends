@@ -83,6 +83,12 @@ function badge(ctx: CanvasRenderingContext2D, name: string, seat: number, x: num
     ctx.fillStyle = q.fill;
     ctx.fill(q.path);
   }
+  if (p.icon.key === 'gingerbread') {
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.arc(p.icon.at[0], p.icon.at[1], 5.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.fillStyle = p.ink;
   ctx.font = '900 11px system-ui, sans-serif';
   ctx.textAlign = 'center';
