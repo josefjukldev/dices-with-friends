@@ -8,7 +8,7 @@ KEY = os.environ.get('FIREBASE_API_KEY', '')  # public web API key; pass it in t
 G = 'SPIKEtest0000000000001'                    # 22 characters, clearly a test group
 BASE = f'https://firestore.googleapis.com/v1/projects/{P}/databases/(default)/documents'
 DOCS = f'projects/{P}/databases/(default)/documents'
-GOOD_REF = 'https://josefjukldev.github.io/farkle-scorekeeper/'
+GOOD_REF = 'https://josefjukldev.github.io/dices-with-friends/'
 
 def call(method, url, body=None, referer=GOOD_REF, origin=None, headers=None):
     h = {'Content-Type': 'application/json'}

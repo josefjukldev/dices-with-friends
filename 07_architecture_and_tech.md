@@ -72,7 +72,7 @@ No backend of our own, no third-party scripts, no tracking. Optional group sync 
 
 ## 8. Build, run, deploy
 ```
-npm create vite@latest farkle-scorekeeper -- --template react-ts
+npm create vite@latest dices-with-friends -- --template react-ts
 npm i dexie dexie-react-hooks zustand react-router-dom i18next react-i18next zod html-to-image recharts
 npm i -D tailwindcss postcss autoprefixer vite-plugin-pwa vitest @testing-library/react @testing-library/jest-dom fake-indexeddb @playwright/test eslint prettier
 ```
@@ -80,6 +80,6 @@ Scripts: `dev`, `build`, `preview`, `test`, `test:e2e`, `lint`, `typecheck`.
 Deploy as static files (GitHub Pages, Netlify, Cloudflare Pages, or any web server) over HTTPS (required for PWA, geolocation, share).
 
 ## 9. GitHub Pages deployment (initial target)
-- Vite `base: '/farkle-scorekeeper/'` (change if a custom domain or other host is used); manifest `start_url` and `scope` relative to the base; hash router avoids 404s on refresh.
+- Vite `base: '/dices-with-friends/'` (change if a custom domain or other host is used); manifest `start_url` and `scope` relative to the base; hash router avoids 404s on refresh.
 - GitHub Actions workflow `.github/workflows/deploy.yml`: on push to `main` run `npm ci`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, then publish `dist/` with `actions/upload-pages-artifact` and `actions/deploy-pages`.
 - The app is not public yet. GitHub Pages from a private repo needs a paid GitHub plan and the published site is reachable by anyone with the URL, so until launch use `npm run preview` / a local network URL, or keep Pages off. Keep the host abstract so Netlify or Cloudflare Pages is a config change (`base`, no host-specific code).
