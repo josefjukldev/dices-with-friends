@@ -1,156 +1,126 @@
 import { POSES } from './gingerPoses';
 import type { Pose } from './gingerPoses';
 
-export type Mood = 'happy' | 'wave' | 'cry' | 'dance' | 'cheer' | 'think' | 'wow' | 'sleep';
+export type Mood = 'happy' | 'wave' | 'run' | 'cry' | 'cheer' | 'dance' | 'think' | 'sleep' | 'yum';
 
-// Classic cookie look, close to the reference: one piece of brown dough with a dark edge, pale-blue icing brows and
-// buttons, red icing mouth, white icing zigzags. A mood changes the pose (a different single outline), the face and the
-// extras (hat, star, bite, bubble ...), never the figure's parts.
-const DOUGH = '#B8692C';
-const EDGE = '#6F3716';
-const BLUE = '#69C4E6';
+// The gingerbread hero follows the character moodboard: one piece of warm golden dough with a soft darker edge, white
+// icing waves at wrists and ankles, red, green and blue buttons, rosy cheeks and big friendly eyes. A mood picks one
+// of the moodboard poses (a different single outline), the face and the extras; it never splits the figure into parts.
+//   wave = Hello!   run = Running!   cry = Uh-oh!   cheer = Proud!   dance = Ta-da!   think = Thinking
+//   sleep = Sleepy   yum = Yum!   happy = a neutral stand
+const DOUGH = '#D99A4E';
+const DOUGH_LIGHT = '#EBB878';
+const EDGE = '#B26A2A';
+const INK = '#6B3414';
 const RED = '#D8262F';
+const GREEN = '#3FA34D';
+const BLUE = '#3B8FD6';
 const ICING = '#FFFFFF';
+const CHEEK = '#E9737B';
+const MOUTH = '#7A2E14';
+const TONGUE = '#EC6F78';
 
 const POSE_OF: Record<Mood, Pose> = {
   happy: 'stand',
-  wave: 'wave',
-  cry: 'bitten',
-  dance: 'dance',
-  cheer: 'up',
+  wave: 'hello',
+  run: 'run',
+  cry: 'uhoh',
+  cheer: 'proud',
+  dance: 'tada',
   think: 'think',
-  wow: 'out',
-  sleep: 'stand'
+  sleep: 'sleepy',
+  yum: 'yum'
 };
 
-const brow = (d: string) => <path d={d} fill="none" stroke={BLUE} strokeWidth="4.2" strokeLinecap="round" />;
-const lip = (d: string, fill = 'none') => (
-  <path d={d} fill={fill} stroke={RED} strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" />
+const line = (d: string, w = 2.6, c = INK) => (
+  <path d={d} fill="none" stroke={c} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" />
 );
-const closed = (d: string) => <path d={d} fill="none" stroke={BLUE} strokeWidth="3.4" strokeLinecap="round" />;
-const eye = (cx: number, cy: number, r = 2.8) => (
+const eye = (cx: number, cy: number, r = 5.2, px = 0, py = 0, pr = 2.5) => (
   <>
-    <circle cx={cx} cy={cy} r={r} fill="#fff" stroke={EDGE} strokeWidth="1.2" />
-    <circle cx={cx} cy={cy + 0.4} r={r * 0.45} fill={EDGE} />
+    <circle cx={cx} cy={cy} r={r} fill="#fff" stroke={INK} strokeWidth="1.5" />
+    <circle cx={cx + px} cy={cy + py} r={pr} fill={INK} />
+    <circle cx={cx + px - 0.8} cy={cy + py - 0.9} r={0.8} fill="#fff" />
   </>
 );
-const heart = (x: number, y: number) => (
-  <path transform={`translate(${x} ${y}) scale(1.25)`} d="M0 4C-7 -1 -5 -7 0 -3C5 -7 7 -1 0 4Z" fill={RED} stroke="#fff" strokeWidth="1" />
-);
+const openMouth = (d: string) => <path d={d} fill={MOUTH} stroke={INK} strokeWidth="1.8" strokeLinejoin="round" />;
 
-// face drawn for a head centred on (60, 38); the group below moves it onto the head
+// face drawn for a head centred on (60, 34)
 function Face({ mood }: { mood: Mood }) {
   switch (mood) {
-    case 'cry':
+    case 'cry': // Uh-oh! worried brows, round eyes, wobbly open mouth
       return (
         <>
-          {brow('M43 28q6 -1 12 -8M77 28q-6 -1 -12 -8')}
-          {closed('M44 37q6 -5 12 0M64 37q6 -5 12 0')}
-          {lip('M50 57q10 -10 20 0')}
-          <path className="gb-tear gb-tear-l" d="M46 41q-6 10 0 14q6 -4 0 -14Z" fill={BLUE} stroke="#fff" strokeWidth="1.2" />
-          <path className="gb-tear gb-tear-r" d="M74 41q-6 10 0 14q6 -4 0 -14Z" fill={BLUE} stroke="#fff" strokeWidth="1.2" />
+          {line('M40 26L54 20M80 26L66 20', 2.4)}
+          {eye(49, 34, 6, 0, 0.6, 1.9)}
+          {eye(71, 34, 6, 0, 0.6, 1.9)}
+          {openMouth('M51 50Q60 43 69 50Q70 61 60 61Q50 61 51 50Z')}
         </>
       );
-    case 'dance':
+    case 'cheer': // Proud! wide toothy grin
       return (
         <>
-          {brow('M42 25q7 -6 14 0M64 25q7 -6 14 0')}
-          {heart(50, 37)}
-          {heart(70, 37)}
-          {lip('M46 49q14 4 28 0q-3 12 -14 12q-11 0 -14 -12Z', RED)}
+          {eye(49, 34, 5.2, 0.6, 0, 2.4)}
+          {eye(71, 34, 5.2, 0.6, 0, 2.4)}
+          <path d="M43 45Q60 56 77 45Q77 59 60 59Q43 59 43 45Z" fill="#fff" stroke={INK} strokeWidth="1.8" strokeLinejoin="round" />
+          {line('M45 49Q60 54 75 49M60 50L60 58', 1.2)}
         </>
       );
-    case 'cheer':
+    case 'dance': // Ta-da! laughing, eyes shut
       return (
         <>
-          {brow('M42 26q7 -6 14 0M64 26q7 -6 14 0')}
-          {closed('M44 39q6 -7 12 0M64 39q6 -7 12 0')}
-          {lip('M46 48q14 4 28 0q-3 12 -14 12q-11 0 -14 -12Z', RED)}
+          {line('M43 36Q49 28 55 36M65 36Q71 28 77 36')}
+          {openMouth('M44 44Q60 54 76 44Q75 62 60 62Q45 62 44 44Z')}
+          <path d="M51 56Q60 49 69 56Q60 61 51 56Z" fill={TONGUE} />
         </>
       );
-    case 'wow':
+    case 'think': // Thinking: eyes up and to the side, small crooked mouth
       return (
         <>
-          {brow('M42 25q7 -6 14 -1M64 24q7 -5 14 1')}
-          {eye(50, 37, 5.2)}
-          {eye(70, 37, 5.2)}
-          <ellipse cx="60" cy="54" rx="5.4" ry="6.6" fill="#7A1218" stroke={RED} strokeWidth="3.2" />
+          {line('M42 24Q48 19 55 24', 2.2)}
+          {eye(49, 35, 5.2, 1.6, -2.2, 2.4)}
+          {eye(71, 35, 5.2, 1.6, -2.2, 2.4)}
+          {line('M53 50Q58 47 64 51', 2.4)}
         </>
       );
-    case 'think':
+    case 'sleep': // Sleepy: heavy lids and a big yawn; the right eye is behind the rubbing hand
       return (
         <>
-          {brow('M42 27q7 -5 14 -1M64 22q7 -5 14 1')}
-          {eye(52, 36)}
-          {eye(72, 36)}
-          {lip('M51 54q4 -3 8 0t8 0')}
+          {line('M43 36Q49 41 55 36', 2.8)}
+          {line('M65 36Q71 41 77 36', 2.8)}
+          {openMouth('M54 46Q60 43 66 46Q68 60 60 61Q52 60 54 46Z')}
         </>
       );
-    case 'sleep':
+    case 'yum': // Yum! eyes shut, smile, tongue out
       return (
         <>
-          {brow('M42 28q7 -3 14 0M64 28q7 -3 14 0')}
-          {closed('M44 38q6 6 12 0M64 38q6 6 12 0')}
-          {lip('M55 52q5 3 10 0')}
+          {line('M43 36Q49 29 55 36M65 36Q71 29 77 36')}
+          {line('M46 46Q60 58 74 46', 2.6)}
+          <path d="M62 51Q71 52 70 58Q66 62 62 56Z" fill={TONGUE} stroke={INK} strokeWidth="1.4" strokeLinejoin="round" />
         </>
       );
-    default:
+    case 'run':
       return (
         <>
-          {brow('M42 28q7 -7 14 -1M64 27q7 -6 14 1')}
-          {eye(50, 38)}
-          {eye(70, 38)}
-          {lip('M47 48q13 11 26 0')}
+          {eye(50, 34, 5.2, 1.4, 0, 2.4)}
+          {eye(71, 34, 5.2, 1.4, 0, 2.4)}
+          {openMouth('M45 44Q61 56 77 44Q76 60 61 60Q46 60 45 44Z')}
+          <path d="M52 55Q61 49 70 55Q61 60 52 55Z" fill={TONGUE} />
+        </>
+      );
+    default: // Hello! big eyes, open smile
+      return (
+        <>
+          {eye(49, 34, 5.2, 0.8, -0.6, 2.4)}
+          {eye(71, 34, 5.2, 0.8, -0.6, 2.4)}
+          {openMouth('M45 44Q60 56 75 44Q74 60 60 60Q46 60 45 44Z')}
+          <path d="M51 55Q60 49 69 55Q60 60 51 55Z" fill={TONGUE} />
         </>
       );
   }
 }
 
-const icing = { fill: 'none', stroke: ICING, strokeWidth: 2.6, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
-
-function Hat({ mood }: { mood: Mood }) {
-  if (mood === 'sleep') {
-    return (
-      <g transform="translate(4 -6)">
-        <path
-          d="M36 24C38 8 58 -2 80 8C88 12 90 22 90 26C74 20 54 20 36 24Z"
-          fill="#4C8FD6"
-          stroke="#2A5A94"
-          strokeWidth="2.6"
-          strokeLinejoin="round"
-        />
-        <path d="M33 25q29 -8 58 0" fill="none" stroke="#fff" strokeWidth="8" strokeLinecap="round" />
-        <circle cx="92" cy="22" r="6" fill="#fff" stroke="#B8C4CC" strokeWidth="2" />
-      </g>
-    );
-  }
-  return (
-    <g className="gb-hat" transform="translate(4.8 -7) scale(.92)">
-      <path
-        d="M36 22C38 6 56 -2 76 6C82 9 84 16 84 22C70 17 52 17 36 22Z"
-        fill="#C8202F"
-        stroke="#7E1620"
-        strokeWidth="2.6"
-        strokeLinejoin="round"
-      />
-      <path d="M33 22q27 -9 54 0" fill="none" stroke="#fff" strokeWidth="9" strokeLinecap="round" />
-      <circle cx="80" cy="5" r="6" fill="#fff" stroke="#B8C4CC" strokeWidth="2" />
-      {(mood === 'dance' || mood === 'cheer') && (
-        <path
-          className="gb-spark"
-          d="M56 -12l2.6 6.4l6.8 .6l-5.2 4.4l1.7 6.6l-5.9 -3.7l-5.9 3.7l1.7 -6.6l-5.2 -4.4l6.8 -.6Z"
-          fill="#F2C14E"
-          stroke="#fff"
-          strokeWidth="1.4"
-          strokeLinejoin="round"
-        />
-      )}
-    </g>
-  );
-}
-
-const Sparkle = ({ x, y, d }: { x: number; y: number; d: number }) => (
-  <g transform={`translate(${x} ${y})`}>
+const Sparkle = ({ x, y, d, s = 1 }: { x: number; y: number; d: number; s?: number }) => (
+  <g transform={`translate(${x} ${y}) scale(${s})`}>
     <path
       className="gb-spark"
       style={{ animationDelay: `${d}s` }}
@@ -162,78 +132,143 @@ const Sparkle = ({ x, y, d }: { x: number; y: number; d: number }) => (
   </g>
 );
 
+/** Moodboard extras that belong to a pose: candy cane, cloth, question mark, zzz, speed lines, shake marks. */
+function Extras({ mood }: { mood: Mood }) {
+  switch (mood) {
+    case 'yum':
+      return (
+        <g>
+          <path d="M100 66V28Q100 14 112 14Q124 14 122 28" fill="none" stroke="#B8C4CC" strokeWidth="9.5" strokeLinecap="round" />
+          <path d="M100 66V28Q100 14 112 14Q124 14 122 28" fill="none" stroke="#fff" strokeWidth="7.5" strokeLinecap="round" />
+          <path
+            d="M100 66V28Q100 14 112 14Q124 14 122 28"
+            fill="none"
+            stroke={RED}
+            strokeWidth="7.5"
+            strokeLinecap="butt"
+            strokeDasharray="5 6.6"
+          />
+        </g>
+      );
+    case 'sleep':
+      return (
+        <g>
+          <g transform="translate(6 100) rotate(6)">
+            <path d="M0 0H24L27 30L2 33Z" fill="#F5EFE0" stroke="#B9A67E" strokeWidth="1.6" strokeLinejoin="round" />
+            <path d="M8 1V32M16 1V31M1 11L26 10M2 21L27 20" stroke="#C9B17F" strokeWidth="1.6" />
+          </g>
+          <g className="gb-zzz" fill="#fff" stroke="#6B7A99" strokeWidth=".8" fontWeight="900" fontFamily="inherit">
+            <text x="86" y="6" fontSize="17" className="z1">
+              z
+            </text>
+            <text x="100" y="-8" fontSize="13" className="z2">
+              z
+            </text>
+          </g>
+        </g>
+      );
+    case 'think':
+      return (
+        <text
+          x="88"
+          y="12"
+          fontSize="30"
+          fontWeight="900"
+          fill="#F2C14E"
+          stroke="#8A5A12"
+          strokeWidth="1.2"
+          fontFamily="inherit"
+          className="gb-q"
+        >
+          ?
+        </text>
+      );
+    case 'run':
+      return (
+        <g stroke="#fff" strokeWidth="2.4" strokeLinecap="round" opacity=".8">
+          <path className="gb-speed" d="M4 72H-8M6 84H-10M10 98H-4" />
+          <circle cx="12" cy="124" r="3.6" fill="#fff" stroke="none" opacity=".7" />
+          <circle cx="2" cy="128" r="2.4" fill="#fff" stroke="none" opacity=".6" />
+        </g>
+      );
+    case 'cry':
+      return (
+        <g stroke="#fff" strokeWidth="2.4" strokeLinecap="round" fill="none" opacity=".85" className="gb-shake">
+          <path d="M15 24Q9 30 15 38M7 20Q-1 30 7 42" />
+          <path d="M105 24Q111 30 105 38M113 20Q121 30 113 42" />
+        </g>
+      );
+    case 'dance':
+      return (
+        <>
+          <Sparkle x={8} y={12} d={0} s={1.2} />
+          <Sparkle x={113} y={8} d={0.5} s={1.4} />
+          <Sparkle x={112} y={74} d={1} />
+          <Sparkle x={6} y={76} d={0.3} s={0.9} />
+        </>
+      );
+    case 'cheer':
+      return (
+        <>
+          <Sparkle x={14} y={8} d={0} />
+          <Sparkle x={108} y={14} d={0.6} s={0.9} />
+          <g fill="none" strokeWidth="2.6" strokeLinecap="round">
+            <path d="M104 6l4 4" stroke={RED} />
+            <path d="M12 26l5 -3" stroke={GREEN} />
+            <path d="M112 36l5 2" stroke={BLUE} />
+          </g>
+        </>
+      );
+    default:
+      return null;
+  }
+}
+
+const buttons = [
+  [72, RED, '#9E1A22'],
+  [82, GREEN, '#2B7A37'],
+  [92, BLUE, '#2A6AA8']
+] as const;
+
 /**
  * The gingerbread hero, a guide through every step of a game. One single piece of dough: a mood picks the pose (a
  * different outline), the face and the extras. It moves as a whole with CSS (.gb-* in styles.css) and holds still under
- * reduced motion. Decorative: the screen text says what happened. `peek` shows only head and shoulders.
+ * reduced motion. Decorative: the screen text says what happened.
  */
-export function Gingerbread({ mood = 'happy', size = 120, peek = false }: { mood?: Mood; size?: number; peek?: boolean }) {
+export function Gingerbread({ mood = 'happy', size = 120 }: { mood?: Mood; size?: number }) {
   const pose = POSES[POSE_OF[mood]];
+  const fronts = pose.front ? pose.front.split('|') : [];
   return (
     <svg
-      className={`gb gb-${mood}${peek ? ' gb-peek' : ''}`}
+      className={`gb gb-${mood}`}
       width={size}
-      height={peek ? (size * 84) / 120 : (size * 150) / 120}
-      viewBox={peek ? '0 -10 120 84' : '0 -10 120 150'}
+      height={(size * 150) / 120}
+      viewBox="-6 -10 132 150"
       aria-hidden="true"
-      style={{ overflow: peek ? 'hidden' : 'visible' }}
+      style={{ overflow: 'visible' }}
     >
-      {!peek && <ellipse cx="60" cy="133" rx="30" ry="4" fill="#000" opacity=".18" className="gb-shadow" />}
+      <ellipse cx="60" cy="133" rx="32" ry="4.4" fill="#000" opacity=".2" className="gb-shadow" />
       <g className="gb-all">
-        <path d={pose.body} fill={DOUGH} stroke={EDGE} strokeWidth="2.8" strokeLinejoin="round" />
-        <path d={pose.inner} fill="none" stroke="#E2A15F" strokeWidth="1.6" opacity=".45" strokeLinejoin="round" />
-        <path d={pose.icing} {...icing} />
-        <path
-          d="M44 66h1M52 74h1M70 68h1M74 80h1M47 84h1M64 92h1M56 100h1M34 118h1M86 116h1"
-          stroke={EDGE}
-          strokeWidth="2"
-          strokeLinecap="round"
-          opacity=".32"
-        />
-        {/* collar and buttons */}
-        <path d="M45 62q3.8 -3 7.6 0t7.6 0t7.6 0t7.6 0" {...icing} />
-        {[72, 81, 90].map((y) => (
+        <path d={pose.body} fill={DOUGH} stroke={EDGE} strokeWidth="2.6" strokeLinejoin="round" fillRule="evenodd" />
+        <path d={pose.inner} fill="none" stroke={DOUGH_LIGHT} strokeWidth="2" opacity=".6" strokeLinejoin="round" fillRule="evenodd" />
+        <path d={pose.icing} fill="none" stroke={ICING} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+        {buttons.map(([y, fill, edge]) => (
           <g key={y}>
-            <circle cx="60" cy={y} r="3.6" fill={BLUE} stroke="#3E8FB0" strokeWidth="1.2" />
-            <circle cx="58.8" cy={y - 1.2} r="1" fill="#fff" opacity=".85" />
+            <circle cx="60" cy={y} r="4.2" fill={fill} stroke={edge} strokeWidth="1.2" />
+            <circle cx="58.6" cy={y - 1.4} r="1.2" fill="#fff" opacity=".8" />
           </g>
         ))}
-        <g transform="translate(0 -3) translate(60 38) scale(.93) translate(-60 -38)">
+        <g transform="translate(0 0)">
           <Face mood={mood} />
-          <circle cx="40" cy="49" r="4.6" fill={RED} opacity=".16" />
-          <circle cx="80" cy="49" r="4.6" fill={RED} opacity=".16" />
+          <circle cx="39" cy="47" r="5.6" fill={CHEEK} opacity=".5" />
+          <circle cx="81" cy="47" r="5.6" fill={CHEEK} opacity=".5" />
         </g>
-        <Hat mood={mood} />
-        {mood === 'cry' && (
-          <g fill={DOUGH} stroke={EDGE} strokeWidth="1.2">
-            <circle className="gb-crumb" cx="100" cy="104" r="2.4" />
-            <circle className="gb-crumb gb-crumb2" cx="94" cy="108" r="1.8" />
+        {fronts.map((d, i) => (
+          <g key={i}>
+            <path d={d} fill={DOUGH} stroke={EDGE} strokeWidth="2.6" strokeLinejoin="round" />
           </g>
-        )}
-        {mood === 'think' && (
-          <g className="gb-bubble" fill="#fff" stroke="#B8C4CC" strokeWidth="1.4">
-            <circle cx="90" cy="14" r="2.4" />
-            <circle cx="98" cy="5" r="3.6" />
-            <ellipse cx="108" cy="-5" rx="10" ry="7" />
-          </g>
-        )}
-        {mood === 'sleep' && (
-          <g className="gb-zzz" fill="#fff" fontWeight="900" fontFamily="inherit">
-            <text x="92" y="16" fontSize="16" className="z1">
-              z
-            </text>
-            <text x="104" y="2" fontSize="12" className="z2">
-              z
-            </text>
-          </g>
-        )}
-        {(mood === 'dance' || mood === 'cheer') && (
-          <>
-            <Sparkle x={8} y={14} d={0} />
-            <Sparkle x={112} y={10} d={0.5} />
-            <Sparkle x={106} y={74} d={1} />
-          </>
-        )}
+        ))}
+        <Extras mood={mood} />
       </g>
     </svg>
   );

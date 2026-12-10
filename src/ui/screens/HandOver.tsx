@@ -74,7 +74,7 @@ export function HandOver() {
           <Timer game={game} />
           <span className="pill">{t('hand.needs', { n: req })}</span>
         </div>
-        <MascotFill mood={inFinal ? 'wow' : 'wave'} />
+        <MascotFill mood={inFinal ? 'run' : 'wave'} />
       </main>
       <div className="action-bar single col">
         <button

@@ -38,7 +38,7 @@ export function Confirm({ route }: { route: Route }) {
     kind === 'bust' && bp && (game.consecutiveBusts[p.playerId] ?? 0) + 1 === bp.afterConsecutive ? Math.min(bp.points, score) : 0;
   const after = kind === 'bank' ? score + total : score - penalty;
 
-  const mood = kind === 'bust' ? 'cry' : total >= CELEBRATION_SCORE ? 'dance' : 'happy';
+  const mood = kind === 'bust' ? 'cry' : total >= CELEBRATION_SCORE ? 'dance' : 'yum';
 
   return (
     <div className="screen">

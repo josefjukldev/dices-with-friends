@@ -1180,7 +1180,31 @@ input[aria-invalid='true'] {
 .turn-mid .turn-total {
   font-size: clamp(38px, 7dvh, 56px);
 }
+.turn-mid {
+  align-items: stretch;
+}
+@media (min-height: 600px) {
+  .turn-mid {
+    min-height: clamp(86px, 14dvh, 124px);
+  }
+}
+.turn-mid .col {
+  justify-content: flex-end;
+}
+.turn-guide {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.turn-guide .gb {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 100%;
+  height: 100%;
+}
 .turn-mid .dice-box {
+  justify-content: flex-end;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -1632,12 +1656,6 @@ section > .eyebrow,
 .gb-cry .gb-all {
   animation: gb-tremble 0.22s linear infinite;
 }
-.gb-cry .gb-tear {
-  animation: gb-tear 1.1s ease-in infinite;
-}
-.gb-cry .gb-tear-r {
-  animation-delay: 0.45s;
-}
 /* dance: hop, sway, arms and legs alternate */
 .gb-dance .gb-all {
   animation: gb-dance 0.9s ease-in-out infinite;
@@ -1857,11 +1875,23 @@ section > .eyebrow,
 /* Mascot: more moods */
 
 .gb-cheer .gb-all {
-  animation: gb-jump 0.8s ease-in-out infinite;
+  animation: gb-bob 1.4s ease-in-out infinite;
 }
 
-.gb-wow .gb-all {
-  animation: gb-startle 1.6s ease-in-out infinite;
+.gb-run .gb-all {
+  animation: gb-run 0.5s ease-in-out infinite;
+}
+.gb-run .gb-speed {
+  animation: gb-twinkle 0.5s ease-in-out infinite;
+}
+.gb-yum .gb-all {
+  animation: gb-sway 2.2s ease-in-out infinite;
+}
+.gb-cry .gb-shake {
+  animation: gb-tremble 0.25s linear infinite;
+}
+.gb-think .gb-q {
+  animation: gb-bubble 1.8s ease-in-out infinite;
 }
 
 .gb-think .gb-all {
@@ -1880,9 +1910,6 @@ section > .eyebrow,
 }
 .gb-sleep .z2 {
   animation-delay: 1.2s;
-}
-.gb-peek {
-  overflow: hidden;
 }
 @keyframes gb-jump {
   0%,
@@ -1967,19 +1994,6 @@ section > .eyebrow,
   height: 100%;
   width: auto;
 }
-.turn-peek {
-  position: relative;
-  height: clamp(40px, 6.6dvh, 58px);
-  flex-shrink: 0;
-  margin-bottom: -1px;
-}
-.turn-peek .gb {
-  position: absolute;
-  right: 74px;
-  bottom: 0;
-  height: 100%;
-  width: auto;
-}
 .final-mascot {
   position: absolute;
   right: 10px;
@@ -1991,8 +2005,7 @@ section > .eyebrow,
   width: auto;
 }
 @media (max-height: 580px) {
-  .mascot-slot,
-  .turn-peek {
+  .mascot-slot {
     display: none;
   }
 }
@@ -2012,38 +2025,27 @@ section > .eyebrow,
   transform-origin: 60px 128px;
   animation: gb-sway 1.6s ease-in-out infinite;
 }
-.gb-sleep .gb-all {
-  transform: rotate(-6deg);
-}
 .gb-spark {
   transform-box: fill-box;
   transform-origin: center;
   animation: gb-twinkle 1.4s ease-in-out infinite;
 }
-.gb-crumb {
-  animation: gb-crumb 1.3s ease-in infinite;
-}
-.gb-crumb2 {
-  animation-delay: 0.5s;
-}
 @keyframes gb-dance {
-  0% {
-    transform: translateY(0) scaleX(1) rotate(-4deg);
-  }
-  25% {
-    transform: translateY(-10px) scaleX(1) rotate(0deg);
-  }
-  49.9% {
-    transform: translateY(0) scaleX(1) rotate(4deg);
+  0%,
+  100% {
+    transform: translateY(0) rotate(-3deg);
   }
   50% {
-    transform: translateY(0) scaleX(-1) rotate(-4deg);
+    transform: translateY(-12px) rotate(3deg);
   }
-  75% {
-    transform: translateY(-10px) scaleX(-1) rotate(0deg);
-  }
+}
+@keyframes gb-run {
+  0%,
   100% {
-    transform: translateY(0) scaleX(-1) rotate(4deg);
+    transform: translateY(0) rotate(5deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(5deg);
   }
 }
 @keyframes gb-sway {
