@@ -108,19 +108,17 @@ export function GameDetail({ id, fresh = false }: { id: string; fresh?: boolean 
           </div>
         </div>
       )}
-      <div className="row gap pad-x">
-        <button type="button" className="btn btn-primary grow" onClick={() => setSheet('send')}>
+      <div className="detail-actions pad-x">
+        <button type="button" className="btn btn-primary" onClick={() => setSheet('send')}>
           {t('detail.send')}
         </button>
         <button type="button" className="btn btn-outline" onClick={() => setSheet('share')}>
           {t('detail.share')}
         </button>
-      </div>
-      <div className="row gap pad-x">
-        <button type="button" className="btn btn-outline grow" onClick={() => setSheet('rename')}>
+        <button type="button" className="btn btn-outline" onClick={() => setSheet('rename')}>
           {t('detail.rename')}
         </button>
-        <button type="button" className="btn btn-danger grow" onClick={() => setSheet('delete')}>
+        <button type="button" className="btn btn-danger" onClick={() => setSheet('delete')}>
           {t('detail.delete')}
         </button>
       </div>

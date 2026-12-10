@@ -47,7 +47,7 @@ export function Confirm({ route }: { route: Route }) {
           {t('confirm.title')} · {t('turn.round', { n: game.round })}
         </span>
       </header>
-      <main className="content center-v">
+      <main className="content center-v center-v-confirm">
         <div className="mascot-slot" aria-hidden="true">
           <Gingerbread mood={mood} />
         </div>

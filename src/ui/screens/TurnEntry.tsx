@@ -98,6 +98,9 @@ export function TurnEntry() {
             {left !== null ? ` · ${t('turn.toTarget', { n: f.n(left) })}` : ''}
           </small>
         </span>
+        <div className="turn-guide" aria-hidden="true">
+          <Gingerbread mood={mood} />
+        </div>
         {left === null && <Timer game={game} controls={false} />}
         <span className="score-box">
           <small>{t('turn.score')}</small>
@@ -124,9 +127,6 @@ export function TurnEntry() {
           >
             {f.n(total)}
           </strong>
-        </div>
-        <div className="turn-guide" aria-hidden="true">
-          <Gingerbread mood={mood} />
         </div>
         <div className="dice-box">
           {turn.hotDicePending ? (

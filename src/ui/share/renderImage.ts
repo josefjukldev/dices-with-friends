@@ -83,6 +83,12 @@ function badge(ctx: CanvasRenderingContext2D, name: string, seat: number, x: num
     ctx.fillStyle = q.fill;
     ctx.fill(q.path);
   }
+  if (p.icon.key === 'gingerbread') {
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.arc(p.icon.at[0], p.icon.at[1], 5.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.fillStyle = p.ink;
   ctx.font = '900 11px system-ui, sans-serif';
   ctx.textAlign = 'center';
@@ -151,8 +157,10 @@ export function drawShare(canvas: HTMLCanvasElement, game: Game, L: ShareLabels,
   const order = [top[1], top[0], top[2]].filter(Boolean);
   const colW = (w - 128 - 40) / 3;
   const baseY = 650;
+  // with fewer than three players the podium is centred instead of leaving an empty slot on the right
+  const podiumShift = ((3 - order.length) * (colW + 20)) / 2;
   order.forEach((r, i) => {
-    const cx = 64 + i * (colW + 20) + colW / 2;
+    const cx = 64 + podiumShift + i * (colW + 20) + colW / 2;
     const place = r === top[0] ? 1 : r === top[1] ? 2 : 3;
     const barH = place === 1 ? 160 : place === 2 ? 120 : 90;
     badge(ctx, r.name, r.seat, cx - 44, baseY - barH - 150, 88, themeKey === 'light' ? '#111418' : '#FFFFFF');
