@@ -12,12 +12,10 @@ const FLAKES = [4, 11, 18, 26, 33, 41, 48, 55, 62, 69, 76, 83, 90, 96].map((x, i
 }));
 
 const SYMBOLS: { name: IllustrationName; x: number; y: number; size: number; delay: number }[] = [
-  { name: 'star', x: 82, y: 58, size: 64, delay: 0 },
+  { name: 'star', x: 84, y: 50, size: 56, delay: 0 },
   { name: 'snowflake', x: 6, y: 66, size: 70, delay: -2 },
   { name: 'fir', x: 70, y: 82, size: 74, delay: -4 },
-  { name: 'mistletoe', x: 14, y: 84, size: 66, delay: -1 },
-  { name: 'snowflake', x: 52, y: 70, size: 44, delay: -5 },
-  { name: 'star', x: 30, y: 52, size: 40, delay: -3 }
+  { name: 'mistletoe', x: 14, y: 84, size: 66, delay: -1 }
 ];
 
 /** Soft Christmas scenery behind every screen but the turn entry: falling snow, floating symbols and a passing comet. */

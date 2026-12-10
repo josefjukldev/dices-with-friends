@@ -1626,9 +1626,6 @@ section > .eyebrow,
   display: inline-block;
   vertical-align: middle;
 }
-.app-head:has(.final-mascot) {
-  position: relative;
-}
 @media (max-height: 600px) {
   .fx-lights-hide-short,
   .fx-lights-slim {
@@ -1763,7 +1760,7 @@ section > .eyebrow,
 }
 .drift {
   position: absolute;
-  opacity: 0.28;
+  opacity: 0.16;
   animation: drift-bob 6s ease-in-out infinite;
 }
 .comet-pass {
@@ -1974,9 +1971,9 @@ section > .eyebrow,
   justify-content: center;
 }
 .mfill .gb {
-  height: 100%;
+  height: calc(100% - 14px);
   width: auto;
-  max-height: 300px;
+  max-height: 230px;
   min-height: 0;
 }
 @container (max-height: 96px) {
@@ -1994,27 +1991,10 @@ section > .eyebrow,
   height: 100%;
   width: auto;
 }
-.final-mascot {
-  position: absolute;
-  right: 10px;
-  top: 2px;
-  pointer-events: none;
-}
-.final-mascot .gb {
-  height: clamp(84px, 14dvh, 120px);
-  width: auto;
-}
 @media (max-height: 580px) {
   .mascot-slot {
     display: none;
   }
-}
-.app-head:has(.final-mascot) h1 {
-  max-width: calc(100% - 92px);
-  line-height: 1.3;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .empty-state .gb {
   height: auto;
@@ -2077,4 +2057,51 @@ section > .eyebrow,
     opacity: 0;
     transform: translateY(22px);
   }
+}
+
+/* Game detail: four actions in an even 2x2 grid instead of rows that touch */
+.detail-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding-bottom: 4px;
+}
+.pad-card {
+  margin-top: 8px;
+}
+/* Settings: a long select drops under its label instead of being cut off */
+.switch-row:has(.select) {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+.switch-row .select {
+  width: 100%;
+}
+
+/* The turn-entry hero stays within a sensible size range */
+.turn-guide .gb {
+  max-height: 96px;
+}
+.turn-guide {
+  min-width: 44px;
+}
+
+/* Confirm screen reads like the hand-over: centred column, mascot a bit smaller */
+.screen.center-v .content,
+.content.center-v-confirm {
+  align-items: center;
+  text-align: center;
+}
+.content.center-v-confirm > .card {
+  align-self: stretch;
+}
+.content.center-v-confirm .mascot-slot {
+  height: clamp(110px, 24dvh, 200px);
+}
+
+.detail-actions .btn {
+  white-space: nowrap;
+  padding-left: 8px;
+  padding-right: 8px;
 }

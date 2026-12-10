@@ -133,7 +133,7 @@ export function Board() {
         )}
         <MascotFill mood="think" />
       </main>
-      <div className="action-bar two">
+      <div className={'action-bar ' + (game.status === 'finishedPending' ? 'single' : 'two')}>
         <a className="btn btn-primary" href={back}>
           {game.status === 'finishedPending' ? t('board.results') : t('board.backToTurn')}
         </a>

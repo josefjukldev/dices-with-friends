@@ -113,9 +113,7 @@ export function NewGame() {
         {step === 1 ? (
           <BackButton href="#/" label={t('common.back')} />
         ) : (
-          <button type="button" className="icon-btn back" aria-label={t('common.back')} onClick={() => setStep(1)}>
-            ‹
-          </button>
+          <BackButton href="#/" label={t('common.back')} onClick={() => setStep(1)} />
         )}
         <h1 className="grow">{t('new.title')}</h1>
         <span className="muted small">{t('new.step', { n: step })}</span>
@@ -143,6 +141,7 @@ export function NewGame() {
                       <PlayerBadge name={p || '?'} seat={i} size={40} />
                       <input
                         aria-label={t('new.playerN', { n: i + 1 })}
+                        placeholder={t('new.playerN', { n: i + 1 })}
                         value={p}
                         maxLength={24}
                         onChange={(e) => setPlayer(i, e.target.value)}

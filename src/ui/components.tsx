@@ -225,9 +225,10 @@ export function BottomNav({ active }: { active: 'home' | 'archive' | 'settings' 
   );
 }
 
-export function BackButton({ href, label }: { href: string; label: string }) {
+export function BackButton({ href, label, onClick }: { href: string; label: string; onClick?: () => void }) {
+  const Tag = onClick ? 'button' : 'a';
   return (
-    <a href={href} className="icon-btn back" aria-label={label}>
+    <Tag {...(onClick ? { type: 'button' as const, onClick } : { href })} className="icon-btn back" aria-label={label}>
       <svg
         width="22"
         height="22"
@@ -241,7 +242,7 @@ export function BackButton({ href, label }: { href: string; label: string }) {
       >
         <path d="M15 5l-7 7 7 7" />
       </svg>
-    </a>
+    </Tag>
   );
 }
 
