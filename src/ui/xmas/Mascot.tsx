@@ -1,5 +1,6 @@
 import { POSES } from './gingerPoses';
 import type { Pose } from './gingerPoses';
+import { BLUE, CHEEK, DOUGH, DOUGH_LIGHT, EDGE, GREEN, ICING, INK, MOUTH, RED, TONGUE } from './gingerStyle';
 
 export type Mood = 'happy' | 'wave' | 'run' | 'cry' | 'cheer' | 'dance' | 'think' | 'sleep' | 'yum';
 
@@ -8,17 +9,6 @@ export type Mood = 'happy' | 'wave' | 'run' | 'cry' | 'cheer' | 'dance' | 'think
 // of the moodboard poses (a different single outline), the face and the extras; it never splits the figure into parts.
 //   wave = Hello!   run = Running!   cry = Uh-oh!   cheer = Proud!   dance = Ta-da!   think = Thinking
 //   sleep = Sleepy   yum = Yum!   happy = a neutral stand
-const DOUGH = '#D99A4E';
-const DOUGH_LIGHT = '#EBB878';
-const EDGE = '#B26A2A';
-const INK = '#6B3414';
-const RED = '#D8262F';
-const GREEN = '#3FA34D';
-const BLUE = '#3B8FD6';
-const ICING = '#FFFFFF';
-const CHEEK = '#E9737B';
-const MOUTH = '#7A2E14';
-const TONGUE = '#EC6F78';
 
 const POSE_OF: Record<Mood, Pose> = {
   happy: 'stand',

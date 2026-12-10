@@ -1,5 +1,6 @@
 import { paletteFor } from '../palette';
 import type { Game } from '../../storage/types';
+import { drawTaDa } from '../xmas/drawGinger';
 
 export interface ShareLabels {
   title: string;
@@ -209,6 +210,7 @@ export function drawShare(canvas: HTMLCanvasElement, game: Game, L: ShareLabels,
   // awards
   const aTop = listTop + rows.length * rowH + 30;
   const aw = (w - 128 - 40) / 3;
+  const awardsH = L.awards.length > 0 ? (rows.length > 5 ? 120 : 140) : 0;
   L.awards.slice(0, 3).forEach((a, i) => {
     const x = 64 + i * (aw + 20);
     ctx.fillStyle = T.surface;
@@ -227,6 +229,16 @@ export function drawShare(canvas: HTMLCanvasElement, game: Game, L: ShareLabels,
     ctx.font = font(600, 22);
     ctx.fillText(fit(ctx, a.detail, aw - 36), x + 20, aTop + ah * 0.84);
   });
+
+  // the Ta-da gingerbread fills the blank space above the footer, bottom right, when there is room for it
+  if (themeKey === 'christmas') {
+    const freeTop = aTop + awardsH + 24;
+    const freeH = h - 70 - freeTop;
+    if (freeH >= 190) {
+      const size = Math.min(freeH, 380);
+      drawTaDa(ctx, w - 64 - size * 0.88, h - 60 - size, size);
+    }
+  }
 
   // footer
   ctx.fillStyle = themeKey === 'colourful' ? '#C9D6F2' : T.muted;
