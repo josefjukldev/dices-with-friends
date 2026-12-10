@@ -1,12 +1,12 @@
 import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
-import { paletteFor } from './palette';
+import { paletteOf } from './palette';
 import { useT } from '../i18n';
 
 const PART_FILL = { c: '', w: '#FFFFFF', k: '#0B2E22' } as const;
 
-export function PlayerBadge({ name, seat, size = 40 }: { name: string; seat: number; size?: number }) {
-  const p = paletteFor(seat);
+export function PlayerBadge({ name, seat, colour, size = 40 }: { name: string; seat: number; colour?: string; size?: number }) {
+  const p = paletteOf(seat, colour);
   const [lx, ly] = p.icon.at;
   const letter = name.trim().charAt(0).toUpperCase().replace(/[<&>]/g, '');
   // outline first (around the union of all parts), then the fills on top

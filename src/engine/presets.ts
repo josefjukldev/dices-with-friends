@@ -7,7 +7,7 @@ export const HOUSE_RULES: RuleSet = {
   single5: 50,
   tripleBase: { 1: 1000, 2: 200, 3: 300, 4: 400, 5: 500, 6: 600 },
   nOfKindMode: 'multiplier',
-  straight: 1000,
+  straight: 2000,
   minBank: 350,
   firstEntryMin: null,
   hotDice: true,
@@ -32,7 +32,7 @@ export const CLASSIC_RULES: RuleSet = {
 export const BUILT_IN_PRESETS: RuleSet[] = [HOUSE_RULES, CLASSIC_RULES];
 
 export const DEFAULT_TARGET = 10000;
-export const TARGET_PRESETS = [5000, 10000, 20000];
+export const TARGET_PRESETS = [5000, 10000, 15000, 20000];
 export const TIME_PRESETS_MIN = [15, 30, 45, 60];
 
 /** A single turn banking at least this much makes the mascot dance. Cosmetic only, not a game rule. */

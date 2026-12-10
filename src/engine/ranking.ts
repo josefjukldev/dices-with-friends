@@ -25,3 +25,19 @@ export function rankPlayers(rows: RankInput[]): RankRow[] {
     return { ...r, rank: firstEqual + 1 };
   });
 }
+
+export type LeadStatus = { kind: 'behind' | 'ahead' | 'tied'; points: number };
+
+/** Where a player stands against the best of the others: points behind the leader, points ahead of the next player, or level. */
+export function leadStatus(scores: Record<Id, number>, playerId: Id): LeadStatus {
+  const own = scores[playerId] ?? 0;
+  const others = Object.entries(scores)
+    .filter(([id]) => id !== playerId)
+    .map(([, s]) => s);
+  const best = others.length ? Math.max(...others) : 0;
+  return own < best
+    ? { kind: 'behind', points: best - own }
+    : own > best
+      ? { kind: 'ahead', points: own - best }
+      : { kind: 'tied', points: 0 };
+}

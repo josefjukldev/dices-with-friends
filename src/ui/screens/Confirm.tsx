@@ -52,7 +52,7 @@ export function Confirm({ route }: { route: Route }) {
           <Gingerbread mood={mood} />
         </div>
         <div className="row gap">
-          <PlayerBadge name={p.name} seat={p.seat} size={44} />
+          <PlayerBadge name={p.name} seat={p.seat} colour={p.colour} size={44} />
           <h1>{kind === 'bank' ? t('confirm.banks', { name: p.name }) : t('confirm.busts', { name: p.name })}</h1>
         </div>
         <strong className={'huge-num ' + (kind === 'bank' ? 'primary' : 'danger')}>{kind === 'bank' ? `+${f.n(total)}` : '0'}</strong>
@@ -64,7 +64,7 @@ export function Confirm({ route }: { route: Route }) {
         {next && (
           <div className="card row gap">
             <span className="eyebrow">{t('confirm.next')}</span>
-            <PlayerBadge name={next.name} seat={next.seat} size={28} />
+            <PlayerBadge name={next.name} seat={next.seat} colour={next.colour} size={28} />
             <strong className="grow">{next.name}</strong>
             <span className="muted">{f.n(game.scores[next.playerId] ?? 0)}</span>
           </div>

@@ -40,7 +40,7 @@ export function Final() {
         <div className="podium" role="list">
           {podium.map((r) => (
             <div key={r.playerId} role="listitem" className="podium-col">
-              <PlayerBadge name={name(r.playerId).name} seat={name(r.playerId).seat} size={36} />
+              <PlayerBadge name={name(r.playerId).name} seat={name(r.playerId).seat} colour={name(r.playerId).colour} size={36} />
               <strong>{name(r.playerId).name}</strong>
               <span className="muted small">{f.n(r.score)}</span>
               <div className={'podium-bar r' + Math.min(r.rank, 3)} style={{ height: r.rank === 1 ? 64 : r.rank === 2 ? 48 : 36 }}>
@@ -53,7 +53,7 @@ export function Final() {
           {ranking.map((r) => (
             <div key={r.playerId} className="row gap rank-row">
               <strong className="rank">{rankLabel(r.rank, tieOf(r.rank))}</strong>
-              <PlayerBadge name={name(r.playerId).name} seat={name(r.playerId).seat} size={30} />
+              <PlayerBadge name={name(r.playerId).name} seat={name(r.playerId).seat} colour={name(r.playerId).colour} size={30} />
               <span className="grow col">
                 <strong>{name(r.playerId).name}</strong>
                 <small className="muted">{t('final.line', { t: r.turns, b: r.busts, best: f.n(r.bestTurn) })}</small>

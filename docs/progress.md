@@ -129,3 +129,12 @@ Legend: [x] done and covered by an automated test or check, [~] done in the prot
 - Player icon for seat 1 is now a chubby gingerbread cut from the same silhouette as the hero (moodboard dough colour, icing dots, eyes); it also shows on the share image.
 - Share image (Christmas theme): the Ta-da gingerbread (src/ui/xmas/drawGinger.ts, same silhouette and colours as the hero) stands in the blank space bottom right, only when at least 190 px is free.
 - Repository renamed to dices-with-friends: package name and the Pages URL in docs and firebase/spike.py updated. The `app: 'farkle-scorekeeper'` label in backup and share files is a data-format id that import checks, so it stays.
+
+## Visual review round 3 (Josef)
+- Hero: head and body stay one piece, arms and legs are separate pieces with a clear gap (`scripts/make-ginger-poses.py` builds all poses and the 28x28 player icon `gingerIcon.ts`); legs are split. Share image uses the same poses.
+- Home: taller star lights (not cut), red-white stripe removed on every screen, bottom bars green, last 3 games always shown with "Show all (n)", hero with six dice in the free space.
+- Settings: every section is the same panel (same accent, padding); the rule preset select sits inside its box with a custom arrow (same arrow on New game).
+- New game: three heroes on step 1; tap the icon next to a name to pick another (stored as the player's colour, so older games keep working); 15,000 target added.
+- Hand-over: no stripe, Scoreboard button next to Start turn, "Needs N to lead" / "N ahead" / "Tied for the lead" (`leadStatus` in `engine/ranking.ts`).
+- Turn: entry modes are Quick picks (default), By dice (pick how many dice, then the value; points come from `scoreSelection`, so rule variants apply), Manual (last). House Straight is now 2,000 (Classic stays 1,500).
+- Tests: unit tests added; e2e updated for the new default mode and the hand-over header.

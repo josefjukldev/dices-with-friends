@@ -3,6 +3,8 @@
  * 'c' is the player's colour, 'w' white, 'k' dark ink for small details. The outline is drawn
  * around the union of all parts, so overlapping parts never show seams. Used by the DOM badge and the share canvas.
  */
+import { GINGER_ICON_PARTS } from './gingerIcon';
+
 export interface IconPart {
   d: string;
   f: 'c' | 'w' | 'k';
@@ -17,22 +19,7 @@ export interface IconDef {
 const circle = (cx: number, cy: number, r: number) => `M${cx + r} ${cy}A${r} ${r} 0 1 1 ${cx - r} ${cy}A${r} ${r} 0 1 1 ${cx + r} ${cy}Z`;
 
 export const ICONS: Record<string, IconDef> = {
-  gingerbread: {
-    key: 'gingerbread',
-    at: [14, 15.1],
-    parts: [
-      {
-        f: 'c',
-        d: 'M7.8 17.6L8.2 17.2L8.7 17.0L9.2 17.2L9.6 17.7L9.6 18.0L8.9 25.0L9.2 25.8L9.5 26.3L10.1 26.7L10.8 27.0L11.5 27.0L12.3 26.7L12.8 26.2L13.4 25.3L13.9 25.0L14.3 25.1L14.6 25.3L15.4 26.4L15.9 26.7L16.3 26.9L16.9 27.0L17.6 26.9L18.2 26.6L18.6 26.2L18.9 25.6L19.1 24.8L18.4 17.9L18.5 17.5L18.9 17.1L19.5 17.0L20.0 17.4L21.0 19.8L21.4 20.2L21.9 20.6L22.5 20.7L23.2 20.7L23.9 20.3L24.4 19.8L24.6 19.1L24.6 18.3L23.3 14.8L23.0 14.3L22.4 13.8L18.5 11.5L18.1 11.1L18.0 10.5L18.0 10.1L18.8 8.8L19.3 7.4L19.4 6.4L19.3 5.5L19.0 4.3L18.4 3.3L17.6 2.3L16.5 1.6L15.6 1.2L14.5 1.0L13.5 1.0L12.4 1.2L11.5 1.6L10.6 2.2L9.8 3.0L9.3 3.8L8.7 5.3L8.6 6.9L9.0 8.4L10.0 10.1L10.0 10.5L9.9 11.1L9.5 11.5L5.6 13.8L5.0 14.3L4.7 14.8L3.4 18.3L3.4 18.9L3.5 19.6L4.0 20.2L4.6 20.6L5.4 20.7L6.1 20.6L6.6 20.2L7.0 19.8Z'
-      },
-      { f: 'w', d: circle(5.3, 18.8, 1.3) },
-      { f: 'w', d: circle(22.7, 18.8, 1.3) },
-      { f: 'w', d: circle(11.1, 24.0, 1.3) },
-      { f: 'w', d: circle(16.9, 24.0, 1.3) },
-      { f: 'k', d: circle(12.1, 6.4, 1.0) },
-      { f: 'k', d: circle(15.9, 6.4, 1.0) }
-    ]
-  },
+  gingerbread: { key: 'gingerbread', at: [14, 15.1], parts: GINGER_ICON_PARTS },
   star: {
     key: 'star',
     at: [14, 15],

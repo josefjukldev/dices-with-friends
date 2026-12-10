@@ -1,4 +1,4 @@
-import { paletteFor } from '../palette';
+import { paletteOf } from '../palette';
 import type { Game } from '../../storage/types';
 import { drawTaDa } from '../xmas/drawGinger';
 
@@ -7,7 +7,7 @@ export interface ShareLabels {
   dateLine: string;
   place?: string;
   footer: string;
-  ranking: { rank: string; name: string; seat: number; score: string; style: string }[];
+  ranking: { rank: string; name: string; seat: number; colour?: string; score: string; style: string }[];
   awards: { title: string; who: string; detail: string }[];
   headline: string;
 }
@@ -69,8 +69,17 @@ const THEMES = {
   }
 } as const;
 
-function badge(ctx: CanvasRenderingContext2D, name: string, seat: number, x: number, y: number, s: number, outline = '#FFFFFF') {
-  const p = paletteFor(seat);
+function badge(
+  ctx: CanvasRenderingContext2D,
+  name: string,
+  seat: number,
+  colour: string | undefined,
+  x: number,
+  y: number,
+  s: number,
+  outline = '#FFFFFF'
+) {
+  const p = paletteOf(seat, colour);
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(s / 28, s / 28);
@@ -163,7 +172,7 @@ export function drawShare(canvas: HTMLCanvasElement, game: Game, L: ShareLabels,
     const cx = 64 + podiumShift + i * (colW + 20) + colW / 2;
     const place = r === top[0] ? 1 : r === top[1] ? 2 : 3;
     const barH = place === 1 ? 160 : place === 2 ? 120 : 90;
-    badge(ctx, r.name, r.seat, cx - 44, baseY - barH - 150, 88, themeKey === 'light' ? '#111418' : '#FFFFFF');
+    badge(ctx, r.name, r.seat, r.colour, cx - 44, baseY - barH - 150, 88, themeKey === 'light' ? '#111418' : '#FFFFFF');
     ctx.fillStyle = themeKey === 'colourful' ? '#FFFFFF' : T.text;
     ctx.textAlign = 'center';
     ctx.font = font(800, 32);
@@ -201,7 +210,7 @@ export function drawShare(canvas: HTMLCanvasElement, game: Game, L: ShareLabels,
     ctx.font = font(800, 32);
     ctx.fillText(r.rank, 92, y + rowH / 2 + 11);
     const bs = Math.min(56, rowH - 10);
-    badge(ctx, r.name, r.seat, 150, y + (rowH - bs) / 2, bs, T.rowText);
+    badge(ctx, r.name, r.seat, r.colour, 150, y + (rowH - bs) / 2, bs, T.rowText);
     ctx.textAlign = 'left';
     ctx.fillStyle = T.rowText;
     ctx.font = font(800, 32);

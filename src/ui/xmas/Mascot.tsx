@@ -272,3 +272,85 @@ export function MascotFill({ mood }: { mood: Mood }) {
     </div>
   );
 }
+
+const PIPS: Record<number, [number, number][]> = {
+  1: [[20, 20]],
+  2: [
+    [11, 11],
+    [29, 29]
+  ],
+  3: [
+    [11, 11],
+    [20, 20],
+    [29, 29]
+  ],
+  4: [
+    [11, 11],
+    [29, 11],
+    [11, 29],
+    [29, 29]
+  ],
+  5: [
+    [11, 11],
+    [29, 11],
+    [20, 20],
+    [11, 29],
+    [29, 29]
+  ],
+  6: [
+    [11, 10],
+    [29, 10],
+    [11, 20],
+    [29, 20],
+    [11, 30],
+    [29, 30]
+  ]
+};
+
+/** One die face, white with red ones like a classic die. */
+export function Die({ n, className, style }: { n: number; className?: string; style?: React.CSSProperties }) {
+  return (
+    <svg viewBox="0 0 40 40" className={className} style={style} aria-hidden="true">
+      <rect x="2" y="2" width="36" height="36" rx="8" fill="#FFFFFF" stroke="#C9D3CE" strokeWidth="1.6" />
+      {PIPS[n].map(([x, y], i) => (
+        <circle key={i} cx={x} cy={y} r="3.3" fill={n === 1 || n === 4 ? RED : '#1B2A24'} />
+      ))}
+    </svg>
+  );
+}
+
+const dieStyle = (r: number, dl: number) => ({ '--r': `${r}deg`, '--dl': `${dl}s` }) as React.CSSProperties;
+
+/** The Home hero: the gingerbread with the six dice of the game, three on each side. */
+export function DiceHero() {
+  return (
+    <div className="mfill dice" aria-hidden="true">
+      <div className="dice-hero">
+        <div className="dice-col">
+          <Die n={6} className="die6" style={dieStyle(-14, 0)} />
+          <Die n={3} className="die6" style={dieStyle(9, -0.9)} />
+          <Die n={1} className="die6" style={dieStyle(-6, -1.8)} />
+        </div>
+        <Gingerbread mood="wave" size={120} />
+        <div className="dice-col">
+          <Die n={4} className="die6" style={dieStyle(12, -0.5)} />
+          <Die n={5} className="die6" style={dieStyle(-8, -1.4)} />
+          <Die n={2} className="die6" style={dieStyle(15, -2.3)} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** New game, step 1: several gingerbreads side by side, because the game is between two or more people. */
+export function GingerCrew() {
+  return (
+    <div className="mfill" aria-hidden="true">
+      <div className="new-crew">
+        <Gingerbread mood="think" size={110} />
+        <Gingerbread mood="cheer" size={110} />
+        <Gingerbread mood="wave" size={110} />
+      </div>
+    </div>
+  );
+}

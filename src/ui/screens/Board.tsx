@@ -100,7 +100,7 @@ export function Board() {
               const p = playerOf(game, x.playerId);
               return (
                 <div key={x.id} className="card row gap">
-                  <PlayerBadge name={p.name} seat={p.seat} size={36} />
+                  <PlayerBadge name={p.name} seat={p.seat} colour={p.colour} size={36} />
                   <span className="grow col">
                     <strong>
                       {p.name} <small className="muted">· R{x.round}</small>

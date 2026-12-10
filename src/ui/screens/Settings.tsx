@@ -43,28 +43,32 @@ export function Settings() {
       <main className="content" tabIndex={0}>
         <section>
           <h2 className="eyebrow">{t('set.language')}</h2>
-          <Segmented
-            value={settings.language}
-            label={t('set.language')}
-            options={[
-              { value: 'cs', label: 'Čeština' },
-              { value: 'en', label: 'English' }
-            ]}
-            onChange={(v) => update({ language: v })}
-          />
+          <div className="card settings-panel">
+            <Segmented
+              value={settings.language}
+              label={t('set.language')}
+              options={[
+                { value: 'cs', label: 'Čeština' },
+                { value: 'en', label: 'English' }
+              ]}
+              onChange={(v) => update({ language: v })}
+            />
+          </div>
         </section>
         <section>
           <h2 className="eyebrow">{t('set.theme')}</h2>
-          <Segmented
-            value={settings.theme}
-            label={t('set.theme')}
-            options={[
-              { value: 'christmas', label: t('set.christmas') },
-              { value: 'light', label: t('set.light') },
-              { value: 'dark', label: t('set.dark') }
-            ]}
-            onChange={(v) => update({ theme: v })}
-          />
+          <div className="card settings-panel">
+            <Segmented
+              value={settings.theme}
+              label={t('set.theme')}
+              options={[
+                { value: 'christmas', label: t('set.christmas') },
+                { value: 'light', label: t('set.light') },
+                { value: 'dark', label: t('set.dark') }
+              ]}
+              onChange={(v) => update({ theme: v })}
+            />
+          </div>
         </section>
         <section>
           <h2 className="eyebrow">{t('set.during')}</h2>
@@ -99,7 +103,7 @@ export function Settings() {
         </section>
         <section>
           <h2 className="eyebrow">{t('set.backup')}</h2>
-          <div className="card col">
+          <div className="card col settings-panel">
             <p className="muted">{t('set.backupBody')}</p>
             <label className="check">
               <input type="checkbox" checked={exclude} onChange={(e) => setExclude(e.target.checked)} /> {t('set.excludeLoc')}
@@ -149,7 +153,7 @@ export function Settings() {
         </section>
         <section>
           <h2 className="eyebrow">{t('groups.title')}</h2>
-          <div className="card col">
+          <div className="card col settings-panel">
             <p className="muted">{t('groups.settingsNote')}</p>
             <a className="btn btn-outline" href="#/groups">
               {t('groups.open')}
@@ -158,7 +162,7 @@ export function Settings() {
         </section>
         <section>
           <h2 className="eyebrow">{t('set.names')}</h2>
-          <div className="card col">
+          <div className="card col settings-panel">
             <p className="muted">{t('set.namesNote')}</p>
             <button type="button" className="btn btn-outline" onClick={() => setAliasOpen(true)}>
               {t('set.namesOpen')}
@@ -167,10 +171,12 @@ export function Settings() {
         </section>
         <section>
           <h2 className="eyebrow danger">{t('set.danger')}</h2>
-          <button type="button" className="btn btn-danger" onClick={() => setReset(1)}>
-            {t('set.reset')}
-          </button>
-          <p className="muted small">{t('set.resetNote')}</p>
+          <div className="card settings-panel">
+            <button type="button" className="btn btn-danger" onClick={() => setReset(1)}>
+              {t('set.reset')}
+            </button>
+            <p className="muted small">{t('set.resetNote')}</p>
+          </div>
         </section>
         <p className="muted small center-text">Dices with Friends · v0.1 · {t('set.footer')}</p>
       </main>

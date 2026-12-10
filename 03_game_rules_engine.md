@@ -22,7 +22,7 @@ Source: handwritten note, confirmed by the owner. N-of-a-kind is a linear multip
 | Five 1s | 3000 (triple x 3) |
 | Six 1s | 4000 (triple x 4) |
 | Four / five / six of a kind, faces 2–6 | Triple value x 2 / x 3 / x 4 (e.g. 2s: 400 / 600 / 800) |
-| Straight 1-2-3-4-5-6 (all six dice) | 1000 |
+| Straight 1-2-3-4-5-6 (all six dice) | 2000 |
 | Minimum to bank | 350 |
 
 ### Preset "Classic Farkle" (alternative)
@@ -41,7 +41,7 @@ export interface RuleSet {
   tripleBase: Record<1|2|3|4|5|6, number>; // {1:1000,2:200,3:300,4:400,5:500,6:600}
   nOfKindMode: 'multiplier' | 'doubling' | 'table' | 'off'; // for 4,5,6 of a kind; house default 'multiplier'
   nOfKindTable?: Record<1|2|3|4|5|6, { four: number; five: number; six: number }>; // used if 'table'
-  straight: number | null;        // 1000, null = disabled
+  straight: number | null;        // 2000 (house rules), null = disabled
   minBank: number;                // 350
   firstEntryMin: number | null;   // null = same as minBank
   hotDice: boolean;               // true

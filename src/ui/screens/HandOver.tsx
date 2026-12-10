@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { PlayerBadge } from '../components';
 import { StarLights } from '../xmas';
 import { MascotFill } from '../xmas/Mascot';
-import { requiredMin } from '../../engine/turn';
+import { leadStatus } from '../../engine/ranking';
 import { useGame } from '../../state/gameStore';
 import { useT } from '../../i18n';
 import { useFmt } from '../format';
@@ -28,7 +28,14 @@ export function HandOver() {
   const last = turns[turns.length - 1];
   const lastP = last ? playerOf(game, last.playerId) : undefined;
   const left = toTarget(game, score);
-  const req = requiredMin(game.rules, score);
+  // the pill shows how far this player is from the lead, or how far ahead of the next player
+  const ls = leadStatus(game.scores, p.playerId);
+  const lead =
+    ls.kind === 'behind'
+      ? t('hand.needsLead', { n: f.n(ls.points) })
+      : ls.kind === 'ahead'
+        ? t('hand.ahead', { n: f.n(ls.points) })
+        : t('hand.tied');
   const inFinal = game.status === 'finalRound';
 
   return (
@@ -38,14 +45,11 @@ export function HandOver() {
         <span className="eyebrow">
           {t('turn.round', { n: game.round })} · {game.name}
         </span>
-        <a className="icon-btn" href="#/board" aria-label={t('board.title')}>
-          ≡
-        </a>
       </header>
       <main className="content center">
         {last && lastP && (
           <div className="card row gap last-turn">
-            <PlayerBadge name={lastP.name} seat={lastP.seat} size={36} />
+            <PlayerBadge name={lastP.name} seat={lastP.seat} colour={lastP.colour} size={36} />
             <span className="col">
               <strong>
                 {last.result === 'banked'
@@ -67,26 +71,31 @@ export function HandOver() {
         )}
         <div className="handover">
           <span className="eyebrow">{t('hand.next')}</span>
-          <PlayerBadge name={p.name} seat={p.seat} size={112} />
+          <PlayerBadge name={p.name} seat={p.seat} colour={p.colour} size={112} />
           <h1 className="huge">{p.name}</h1>
           <strong className="big">{f.n(score)}</strong>
           {left !== null && <span className="muted">{t('hand.toGo', { n: f.n(left) })}</span>}
           <Timer game={game} />
-          <span className="pill">{t('hand.needs', { n: req })}</span>
+          <span className="pill">{lead}</span>
         </div>
         <MascotFill mood={inFinal ? 'run' : 'wave'} />
       </main>
       <div className="action-bar single col">
-        <button
-          type="button"
-          className="btn btn-primary huge-btn"
-          onClick={async () => {
-            await startTurn();
-            navigate('turn');
-          }}
-        >
-          {t('hand.start')}
-        </button>
+        <div className="action-pair">
+          <a className="btn btn-outline huge-btn" href="#/board">
+            {t('board.title')}
+          </a>
+          <button
+            type="button"
+            className="btn btn-primary huge-btn"
+            onClick={async () => {
+              await startTurn();
+              navigate('turn');
+            }}
+          >
+            {t('hand.start')}
+          </button>
+        </div>
         <small className="muted center-text">{t('hand.pass', { name: p.name })}</small>
         {last && (
           <button
