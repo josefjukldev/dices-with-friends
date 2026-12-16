@@ -373,7 +373,7 @@ export function NewGame() {
             </section>
           </>
         )}
-        {step === 1 ? <GingerCrew /> : <MascotFill mood="cheer" />}
+        {step === 1 ? <GingerCrew /> : <MascotFill mood="scribe" />}
       </main>
       <div className="action-bar single">
         {step === 1 ? (

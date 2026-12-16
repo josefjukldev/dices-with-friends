@@ -131,7 +131,7 @@ Legend: [x] done and covered by an automated test or check, [~] done in the prot
 - Repository renamed to dices-with-friends: package name and the Pages URL in docs and firebase/spike.py updated. The `app: 'farkle-scorekeeper'` label in backup and share files is a data-format id that import checks, so it stays.
 
 ## Visual review round 3 (Josef)
-- Hero: head and body stay one piece, arms and legs are separate pieces with a clear gap (`scripts/make-ginger-poses.py` builds all poses and the 28x28 player icon `gingerIcon.ts`); legs are split. Share image uses the same poses.
+- Hero: head and body stay one piece, arms and legs are separate pieces with a clear gap; legs are split. Share image uses the same poses.
 - Home: taller star lights (not cut), red-white stripe removed on every screen, bottom bars green, last 3 games always shown with "Show all (n)", hero with six dice in the free space.
 - Settings: every section is the same panel (same accent, padding); the rule preset select sits inside its box with a custom arrow (same arrow on New game).
 - New game: three heroes on step 1; tap the icon next to a name to pick another (stored as the player's colour, so older games keep working); 15,000 target added.
@@ -168,6 +168,12 @@ Decision by Josef: game night is the year-round look, and Christmas switches on 
 - Motion (D3): the hand-over counts the score up from before to after the bank, the turn total pops when it changes, the Hot dice pill bursts, the banked row glows on the mini standings and podium bars grow. All of it is off under "reduce motion" (`useCountUp` returns the end value at once).
 - Table view (F4): `#/table`, from the turn menu and the Standings header. Large names and scores, progress to the target, the current player with their running turn total, and the last turn. On screens 700 px and wider it uses the full width, for a tablet in the middle of the table.
 - Tests: 159 unit tests (4 new in `tests/unit/wave3.test.ts`), a browser test for the table view with an axe scan, and visual snapshots for the game-night theme at 360 and 820 px.
+
+## Gingerbread character sheet (poses)
+- The gingerbread is now the artist's 40-pose character sheet itself, cut into transparent WebP sprites (`public/ginger/00.webp` to `39.webp`, 225 px tall, about 350 KB for all, 6 to 14 KB each; `scripts/make-ginger-sprites.py` rebuilds them from the sheet PNG and `src/ui/xmas/spriteRatio.ts`). The old code-drawn silhouettes, face and extras (`gingerPoses.ts`, `drawGinger.ts`, `gingerStyle.ts`, `make-ginger-poses.py`) are gone, which also cut the JavaScript (first load 122 KB gzipped, budget 140 KB). The small player icon for seat 1 is still the code-drawn marker.
+- Sprites are plain images: a screen fetches only the poses it shows, and the service worker precaches them all for offline play (`webp` added to the Workbox glob). Poses are listed in `src/ui/xmas/poses.ts`; `<Gingerbread mood="cry" />`, `<MascotFill>` and the new `<MascotNote>` take a pose name. Motion is CSS per pose family (bob, hop, run, shake, sway, breathe) and stops under reduced motion.
+- Poses per moment: Home hello (Santa hat while the Christmas look is on); New game players wonder, thumbsup and hello, rules scribe; hand-over hello, final round hero; turn start wonder, final round hope, picks that cannot bank yet wise, bankable thumbsup, celebrate from `CELEBRATION_SCORE` (1,000), hot dice jump, time up shocked; scoreboard wonder (cheer when the game is over); bank confirm thumbsup, cookie, peace, proud or cocoa (by round and seat), celebrate for a big bank, party when it ends the game; bust confirm sad, scared or furious, cry after a big loss, flat on the ground after a penalty; final party; archive empty yawn; stats empty lounge; groups empty hugheart; bad import link shrug; share image party.
+- Not on a screen yet (sprites ready): love, laugh, calm, whistle, dance, idea, angry, daydream, sick, silly, gift, candycane, snowman.
 
 ### Real-phone checklist (T4)
 Run before each release on one iPhone (Safari) and one Android phone (Chrome), installed to the Home Screen.

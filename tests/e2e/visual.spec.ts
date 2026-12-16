@@ -14,8 +14,24 @@ const RUNS = [
   { width: 820, height: 1180, date: '2026-06-16T19:30:00', look: 'gamenight-' }
 ];
 
-const snap = (page: Page, name: string, w: string) =>
-  expect.soft(page).toHaveScreenshot(`${w}-${name}.png`, { animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.01 });
+// the gingerbread is a picture fetched on demand: wait until every picture on the page has loaded and been decoded
+const picturesReady = (page: Page) =>
+  page.evaluate(() =>
+    Promise.all(
+      [...document.images].map((i) =>
+        i.complete
+          ? i.decode().catch(() => undefined)
+          : new Promise((r) => {
+              i.onload = i.onerror = () => r(null);
+            })
+      )
+    )
+  );
+
+const snap = async (page: Page, name: string, w: string) => {
+  await picturesReady(page);
+  await expect.soft(page).toHaveScreenshot(`${w}-${name}.png`, { animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.01 });
+};
 
 for (const run of RUNS) {
   const vp = { width: run.width, height: run.height };

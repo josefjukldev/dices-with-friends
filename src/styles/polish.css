@@ -1,93 +1,4 @@
-/* Mascot: more moods */
-
-.gb-cheer .gb-all {
-  animation: gb-bob 1.4s ease-in-out infinite;
-}
-
-.gb-run .gb-all {
-  animation: gb-run 0.5s ease-in-out infinite;
-}
-.gb-run .gb-speed {
-  animation: gb-twinkle 0.5s ease-in-out infinite;
-}
-.gb-yum .gb-all {
-  animation: gb-sway 2.2s ease-in-out infinite;
-}
-.gb-cry .gb-shake {
-  animation: gb-tremble 0.25s linear infinite;
-}
-.gb-think .gb-q {
-  animation: gb-bubble 1.8s ease-in-out infinite;
-}
-
-.gb-think .gb-all {
-  animation: gb-bob 2.6s ease-in-out infinite;
-}
-.gb-think .gb-bubble {
-  animation: gb-bubble 2.4s ease-in-out infinite;
-}
-
-.gb-sleep .gb-all {
-  animation: gb-breathe 3.4s ease-in-out infinite;
-}
-.gb-sleep .z1,
-.gb-sleep .z2 {
-  animation: gb-z 3s ease-in infinite;
-}
-.gb-sleep .z2 {
-  animation-delay: 1.2s;
-}
-@keyframes gb-jump {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  40% {
-    transform: translateY(-14px);
-  }
-}
-@keyframes gb-startle {
-  0%,
-  70%,
-  100% {
-    transform: translateY(0) scale(1);
-  }
-  80% {
-    transform: translateY(-10px) scale(1.04);
-  }
-}
-
-@keyframes gb-bubble {
-  0%,
-  100% {
-    opacity: 0.55;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-@keyframes gb-breathe {
-  0%,
-  100% {
-    transform: scale(1, 1);
-  }
-  50% {
-    transform: scale(1.02, 0.98);
-  }
-}
-@keyframes gb-z {
-  0% {
-    opacity: 0;
-    transform: translate(0, 6px);
-  }
-  30% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(8px, -12px);
-  }
-}
+/* Mascot: motion lives in mascot.css */
 
 /* Mascot placement: it fills the blank space of a screen, and steps aside when the space is small. */
 .mfill {
@@ -126,57 +37,10 @@
   }
 }
 .empty-state .gb {
-  height: auto;
+  height: 130px;
+  width: auto;
 }
 
-/* single-piece hero: whole-figure motion and small extras */
-.gb-wave .gb-all {
-  transform-origin: 60px 128px;
-  animation: gb-sway 1.6s ease-in-out infinite;
-}
-.gb-spark {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: gb-twinkle 1.4s ease-in-out infinite;
-}
-@keyframes gb-dance {
-  0%,
-  100% {
-    transform: translateY(0) rotate(-3deg);
-  }
-  50% {
-    transform: translateY(-12px) rotate(3deg);
-  }
-}
-@keyframes gb-run {
-  0%,
-  100% {
-    transform: translateY(0) rotate(5deg);
-  }
-  50% {
-    transform: translateY(-6px) rotate(5deg);
-  }
-}
-@keyframes gb-sway {
-  0%,
-  100% {
-    transform: rotate(-3deg);
-  }
-  50% {
-    transform: rotate(3deg);
-  }
-}
-@keyframes gb-twinkle {
-  0%,
-  100% {
-    opacity: 0.35;
-    transform: scale(0.6) rotate(0deg);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.15) rotate(20deg);
-  }
-}
 @keyframes gb-crumb {
   0% {
     opacity: 1;

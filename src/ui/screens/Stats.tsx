@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { MascotNote } from '../xmas/Mascot';
 import { BackButton, PlayerBadge } from '../components';
 import { aggregatePlayers } from '../../review/crossGame';
 import type { PlayerTotals } from '../../review/crossGame';
@@ -28,7 +29,12 @@ export function Stats() {
         <h1>{t('stats.title')}</h1>
       </header>
       <main className="content" tabIndex={0}>
-        {rows && rows.length === 0 && <p className="muted center-text">{t('stats.empty')}</p>}
+        {rows && rows.length === 0 && (
+          <>
+            <MascotNote mood="lounge" />
+            <p className="muted center-text">{t('stats.empty')}</p>
+          </>
+        )}
         <div className="list">
           {(rows ?? []).map((r, i) => (
             <div key={r.name} className="card col">

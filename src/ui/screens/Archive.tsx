@@ -87,7 +87,7 @@ export function Archive() {
         <div className="list">
           {loaded && all.length === 0 && (
             <div className="empty-state">
-              <Gingerbread mood="sleep" size={110} />
+              <Gingerbread mood="yawn" size={110} />
               <p className="muted center-text">{t('archive.empty')}</p>
             </div>
           )}

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { MascotNote } from '../xmas/Mascot';
 import { BackButton, ConfirmDialog, Sheet, Switch } from '../components';
 import { useSync } from '../../state/syncStore';
 import type { GroupOptions } from '../../state/syncStore';
@@ -50,7 +51,12 @@ export function Groups() {
       </header>
       <main className="content" tabIndex={0}>
         <p className="muted body-text">{t('groups.intro')}</p>
-        {loaded && groups.length === 0 && <div className="banner">{t('groups.empty')}</div>}
+        {loaded && groups.length === 0 && (
+          <>
+            <MascotNote mood="hugheart" />
+            <div className="banner">{t('groups.empty')}</div>
+          </>
+        )}
         <div className="list">
           {groups.map((g) => (
             <section key={g.id} className="card col" aria-label={g.name}>

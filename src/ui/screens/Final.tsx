@@ -64,7 +64,7 @@ export function Final() {
             </div>
           ))}
         </div>
-        <MascotFill mood="dance" />
+        <MascotFill mood="party" />
       </main>
       <div className="action-bar single col">
         <div className="grid2">
