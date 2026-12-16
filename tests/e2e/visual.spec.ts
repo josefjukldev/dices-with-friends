@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { bank, fresh, quick, startTurn } from './helpers';
 
 // Visual snapshots of the key screens at four widths. A design change shows up as an image diff
-// in the Playwright report. Update the baselines on purpose with: npm run test:visual -- --update-snapshots
+// in the Playwright report (soft checks: one run reports every screen that changed). Update the baselines on purpose with: npm run test:visual -- --update-snapshots
 const WIDTHS = [
   { width: 360, height: 640 },
   { width: 390, height: 780 },
@@ -12,7 +12,7 @@ const WIDTHS = [
 ];
 
 const snap = (page: Page, name: string, w: number) =>
-  expect(page).toHaveScreenshot(`${w}-${name}.png`, { animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.01 });
+  expect.soft(page).toHaveScreenshot(`${w}-${name}.png`, { animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.01 });
 
 for (const vp of WIDTHS) {
   test(`key screens look as approved at ${vp.width} px @visual`, async ({ page }) => {
