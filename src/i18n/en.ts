@@ -141,6 +141,11 @@ export const en: Record<string, string> = {
   'nav.archive': 'Archive',
   'nav.settings': 'Settings',
 
+  'home.firstTitle': 'Keep score, not paper',
+  'home.first1': 'One phone scores for everyone: pass it on after each turn.',
+  'home.first2': 'Tap what you set aside; the app adds up and checks the rules.',
+  'home.first3': 'Works offline. Your games stay on this phone.',
+  'home.firstGame': 'Start your first game',
   'home.inProgress': 'Game in progress',
   'home.finishedPending': 'Game finished',
   'home.resume': 'Resume game',
@@ -251,6 +256,7 @@ export const en: Record<string, string> = {
   'hand.banked': '{name} banked +{n}',
   'hand.busted': '{name} busted',
   'hand.discarded': '{name}’s turn was discarded',
+  'hand.undoBank': 'Undo',
   'hand.undoLast': 'Undo last turn',
 
   'turn.round': 'Round {n}',

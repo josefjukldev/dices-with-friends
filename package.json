@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "test:e2e": "playwright test",
+    "test:e2e": "playwright test --grep-invert @visual",
     "icons": "node scripts/make-icons.mjs",
     "package": "bash scripts/package-static.sh",
     "lint": "eslint .",
@@ -17,7 +17,8 @@
     "format:check": "prettier --check src tests",
     "test:live": "vitest run --config vitest.live.config.ts",
     "test:coverage": "vitest run --coverage",
-    "size": "node scripts/check-size.mjs"
+    "size": "node scripts/check-size.mjs",
+    "test:visual": "playwright test --grep @visual"
   },
   "dependencies": {
     "@fontsource-variable/nunito": "^5.3.1",
@@ -39,6 +40,7 @@
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-react-hooks": "^7.1.1",
     "fake-indexeddb": "^6.2.6",
+    "fast-check": "^4.11.0",
     "globals": "^17.13.0",
     "jsdom": "^29.1.1",
     "prettier": "^3.9.10",

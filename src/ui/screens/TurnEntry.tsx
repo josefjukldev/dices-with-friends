@@ -18,6 +18,7 @@ import { leadStatus } from '../../engine/ranking';
 import { navigate } from '../router';
 import { useRemaining } from '../hooks';
 import { Timer, currentOf, toTarget } from './shared';
+import { DiceFace, DiceRow } from '../DiceFace';
 
 type Mode = 'quick' | 'dice' | 'manual';
 /** Quick picks is the default; the last choice is remembered until the app is closed. */
@@ -31,6 +32,8 @@ export function TurnEntry() {
   const undoStep = useGame((s) => s.undoStep);
   const hotDice = useGame((s) => s.hotDice);
   const endGameNow = useGame((s) => s.endGameNow);
+  const quickBank = useGame((s) => s.quickBank);
+  const [banking, setBanking] = useState(false);
   const rem = useRemaining(game);
   const [mode, setModeState] = useState<Mode>(lastMode);
   const [sheet, setSheet] = useState<'menu' | 'end' | 'rules' | null>(null);
@@ -190,6 +193,9 @@ export function TurnEntry() {
             </span>
           ))}
         </div>
+        <button type="button" className="btn btn-outline undo-btn" disabled={turn.history.length === 0} onClick={undoStep}>
+          ↶ {t('turn.undo')}
+        </button>
       </div>
 
       <div className="mode-row">
@@ -203,9 +209,6 @@ export function TurnEntry() {
           ]}
           onChange={setMode}
         />
-        <button type="button" className="btn btn-outline undo-btn" disabled={turn.history.length === 0} onClick={undoStep}>
-          ↶ {t('turn.undo')}
-        </button>
       </div>
 
       <main className="input-area">
@@ -233,6 +236,7 @@ export function TurnEntry() {
                         type="button"
                         className="pick"
                         disabled={!r.valid}
+                        aria-label={`${count}×${face} ${r.valid ? `+${f.n(r.points)}` : t('turn.diceNone')}`}
                         onClick={async () => {
                           if (!r.valid) return;
                           if (
@@ -247,7 +251,7 @@ export function TurnEntry() {
                             setCount(null);
                         }}
                       >
-                        <strong>{face}</strong>
+                        <DiceFace face={face} size={34} />
                         <small>{r.valid ? `+${f.n(r.points)}` : t('turn.diceNone')}</small>
                       </button>
                     );
@@ -324,9 +328,10 @@ export function TurnEntry() {
                   type="button"
                   className="pick"
                   disabled={off}
+                  aria-label={`${label} +${f.n(q.points)}`}
                   onClick={() => add({ points: q.points, source: 'quick', counts: q.counts, diceUsed: q.diceUsed, label })}
                 >
-                  <strong>{label}</strong>
+                  {q.key === 'straight' ? <strong>{label}</strong> : <DiceRow counts={q.counts} />}
                   <small>+{f.n(q.points)}</small>
                 </button>
               );
@@ -339,7 +344,20 @@ export function TurnEntry() {
         <button type="button" className="btn btn-danger" onClick={() => navigate('confirm/bust')}>
           {t('turn.bust')}
         </button>
-        <button type="button" className="btn btn-primary bank-btn" disabled={!bank.canBank} onClick={() => navigate('confirm/bank')}>
+        <button
+          type="button"
+          className="btn btn-primary bank-btn"
+          disabled={!bank.canBank || banking}
+          onClick={async () => {
+            // a normal bank passes straight to the hand-over, which offers Undo for a few seconds
+            setBanking(true);
+            const r = await quickBank();
+            setBanking(false);
+            if (r === 'confirm') return navigate('confirm/bank');
+            haptic('bank');
+            navigate(r === 'final' ? 'final' : 'handover');
+          }}
+        >
           <span>{t('turn.bank', { n: f.n(total) })}</span>
           {reason ? <small>{reason}</small> : projection ? <small className="bank-to">{projection}</small> : null}
         </button>

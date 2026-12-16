@@ -56,9 +56,9 @@ for (const vp of VIEWPORTS) {
   test(`no scrolling needed: ${vp.name} ${vp.width}x${vp.height}`, async ({ page }) => {
     await page.setViewportSize({ width: vp.width, height: vp.height });
     await fresh(page);
-    await expect(page.getByRole('button', { name: 'New game' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /New game|Start your first game/ })).toBeVisible();
     await expectFits(page, 'home (empty)');
-    await page.getByRole('button', { name: 'New game' }).click();
+    await page.getByRole('button', { name: /New game|Start your first game/ }).click();
     await page.getByRole('textbox', { name: 'Player 1 name' }).fill('Ann');
     await page.getByRole('textbox', { name: 'Player 2 name' }).fill('Bob');
     await page.getByRole('button', { name: 'Add player' }).click();

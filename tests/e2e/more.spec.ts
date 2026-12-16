@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { bankTurn, fresh, quick, startGame, startTurn } from './helpers';
+import { bankTurn, fresh, quick, startGame, startTurn, bank } from './helpers';
 
 async function archivedGame(page: Page) {
   await startGame(page, ['Ann', 'Bob'], { target: 1000 });
@@ -9,8 +9,7 @@ async function archivedGame(page: Page) {
   await quick(page);
   await page.getByRole('button', { name: /^3×1 \+/ }).click();
   await page.getByRole('button', { name: /^1 \+/ }).click();
-  await page.getByRole('button', { name: /^BANK/ }).click();
-  await page.getByRole('button', { name: /Confirm & pass/ }).click();
+  await bank(page);
   await bankTurn(page, ['3×4', '1']);
   await page.getByRole('button', { name: 'Archive game' }).click();
   await expect(page.getByText(/wins by/)).toBeVisible();
@@ -81,7 +80,7 @@ test('location granted is stored; denied still starts the game', async ({ browse
   });
   const p1 = await granted.newPage();
   await fresh(p1);
-  await p1.getByRole('button', { name: 'New game' }).click();
+  await p1.getByRole('button', { name: /New game|Start your first game/ }).click();
   await p1.getByRole('textbox', { name: 'Player 1 name' }).fill('Ann');
   await p1.getByRole('textbox', { name: 'Player 2 name' }).fill('Bob');
   await p1.getByRole('button', { name: 'Next' }).click();
@@ -105,7 +104,7 @@ test('location granted is stored; denied still starts the game', async ({ browse
   const denied = await browser.newContext({ viewport: { width: 393, height: 851 } });
   const p2 = await denied.newPage();
   await fresh(p2);
-  await p2.getByRole('button', { name: 'New game' }).click();
+  await p2.getByRole('button', { name: /New game|Start your first game/ }).click();
   await p2.getByRole('textbox', { name: 'Player 1 name' }).fill('Ann');
   await p2.getByRole('textbox', { name: 'Player 2 name' }).fill('Bob');
   await p2.getByRole('button', { name: 'Next' }).click();
@@ -124,7 +123,7 @@ test('backup: export, reset, import restores the archive', async ({ page }) => {
   await page.getByRole('button', { name: 'Reset all data' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Continue' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Delete everything' }).click();
-  await expect(page.getByRole('button', { name: 'Nová hra' })).toBeVisible(); // settings are reset, so Czech again
+  await expect(page.getByRole('button', { name: /Nová hra|Začít první hru/ })).toBeVisible(); // settings are reset, so Czech again
   await page.goto('/#/settings');
   await page.getByRole('button', { name: 'English' }).click();
   await page.goto('/#/archive');
@@ -148,7 +147,7 @@ test('start a new game while one is in progress asks for confirmation', async ({
 
 test('validation: duplicate names disable Start', async ({ page }) => {
   await fresh(page);
-  await page.getByRole('button', { name: 'New game' }).click();
+  await page.getByRole('button', { name: /New game|Start your first game/ }).click();
   await page.getByRole('textbox', { name: 'Player 1 name' }).fill('Ann');
   await page.getByRole('textbox', { name: 'Player 2 name' }).fill('ann');
   await expect(page.getByText('Another player already has this name.')).toBeVisible();
@@ -167,7 +166,7 @@ test('turn screen: quick picks is the default, then by dice, manual last; no dic
   expect(modes).toEqual(['Quick picks', 'By dice', 'Manual']);
   await page.getByRole('button', { name: 'By dice', exact: true }).click();
   await page.getByRole('button', { name: '4', exact: true }).click(); // how many dice
-  await page.getByRole('button', { name: /^5\s*\+1,000/ }).click(); // which value
+  await page.getByRole('button', { name: /^4×5 \+1,000/ }).click(); // which value (drawn as a die)
   await expect(page.locator('.turn-total')).toHaveText('1,000');
   await expect(page.getByText('Dice left: 2')).toBeVisible();
   await page.getByRole('button', { name: 'Undo' }).click();
@@ -237,7 +236,7 @@ test.describe('accessibility (axe, WCAG 2.1 AA)', () => {
       await scan(page, 'settings');
       await page.getByRole('link', { name: 'Home' }).click();
       await scan(page, 'home');
-      await page.getByRole('button', { name: 'New game' }).click();
+      await page.getByRole('button', { name: /New game|Start your first game/ }).click();
       await page.getByRole('textbox', { name: 'Player 1 name' }).fill('Ann');
       await page.getByRole('textbox', { name: 'Player 2 name' }).fill('Bob');
       await scan(page, 'new game step 1');

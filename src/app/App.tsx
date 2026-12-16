@@ -6,7 +6,7 @@ import { exportCurrentGame } from './exportCurrent';
 import { beep, haptic } from '../platform/haptics';
 import { keepAwake } from '../platform/wakeLock';
 import { useT } from '../i18n';
-import { APP_NAME, announceScreen, navigate, useRoute } from '../ui/router';
+import { announceScreen, navigate, screenTitle, useRoute } from '../ui/router';
 import { Home } from '../ui/screens/Home';
 import { HandOver } from '../ui/screens/HandOver';
 import { TurnEntry } from '../ui/screens/TurnEntry';
@@ -78,8 +78,7 @@ export function App() {
   useEffect(() => {
     document.documentElement.lang = lang;
     const id = requestAnimationFrame(() => {
-      const h = mainRef.current?.querySelector('h1')?.textContent?.trim();
-      document.title = h ? `${h} · ${APP_NAME}` : APP_NAME;
+      document.title = screenTitle(mainRef.current?.querySelector('h1')?.textContent?.trim());
     });
     return () => cancelAnimationFrame(id);
   }, [lang]);
@@ -87,17 +86,28 @@ export function App() {
   // name each new screen and move focus to it (the first screen keeps the browser's own focus)
   const firstScreenRef = useRef(true);
   const routeKey = `${route.name}/${route.arg ?? ''}`;
+  const headingRef = useRef<Element | null>(null);
   useEffect(() => {
     if (!ready) return;
-    const id = requestAnimationFrame(() => {
+    const previous = headingRef.current;
+    let frames = 0;
+    let id = 0;
+    // screens load on first use: wait until the new screen's heading is there (at most about half a second)
+    const tick = () => {
+      const h = mainRef.current?.querySelector('h1') ?? null;
+      if ((!h || h === previous) && frames++ < 30) {
+        id = requestAnimationFrame(tick);
+        return;
+      }
+      headingRef.current = h;
       if (firstScreenRef.current) {
         firstScreenRef.current = false;
-        const h = mainRef.current?.querySelector('h1')?.textContent?.trim();
-        document.title = h ? `${h} · ${APP_NAME}` : APP_NAME;
+        document.title = screenTitle(h?.textContent?.trim());
         return;
       }
       announceScreen(mainRef.current);
-    });
+    };
+    id = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(id);
   }, [ready, routeKey]);
 

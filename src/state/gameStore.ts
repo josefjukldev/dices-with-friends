@@ -3,7 +3,7 @@ import { applyTurn, currentPlayer, endNow, isFinished, replay } from '../engine/
 import type { TurnResult } from '../engine/game';
 import { addStep, forceHotDice, initTurn, turnTotal, undoTurn } from '../engine/turn';
 import type { Counts, EndCondition, RuleSet, Step, StepSource } from '../engine/types';
-import { baseCoreOf, coreOf, rebuildTurn, remainingMs, resultOf, turnFromOutcome, withCore } from './gameModel';
+import { bankEndsGame, baseCoreOf, coreOf, rebuildTurn, remainingMs, resultOf, turnFromOutcome, withCore } from './gameModel';
 import * as repo from '../storage/repo';
 import type { Game, Turn } from '../storage/types';
 import { generateReview } from '../review';
@@ -37,6 +37,8 @@ interface GameStore {
   error?: StoreError;
   game?: Game;
   turns: Turn[];
+  /** Set right after a bank that skipped the confirm screen: the hand-over offers Undo until `until`. */
+  undoBank?: { turnId: string; until: number };
   init: () => Promise<void>;
   clearError: () => void;
   /** Returns false when storage failed; the error banner then explains it. */
@@ -49,6 +51,8 @@ interface GameStore {
   undoStep: () => Promise<void>;
   hotDice: () => Promise<void>;
   recordTurn: (kind: TurnResult) => Promise<'next' | 'final'>;
+  /** Banks straight away (no confirm screen) and opens the undo window. */
+  quickBank: () => Promise<'next' | 'final' | 'confirm'>;
   undoLastTurn: () => Promise<void>;
   editTurn: (turnId: string, result: 'banked' | 'bust', total: number) => Promise<void>;
   pauseTimer: () => Promise<void>;
@@ -60,6 +64,8 @@ interface GameStore {
 }
 
 const uuid = () => crypto.randomUUID();
+/** How long the hand-over offers Undo after a bank. */
+export const UNDO_BANK_MS = 6000;
 
 /** Actions read-modify-write the game, so they must never overlap (fast double taps). */
 let queue: Promise<unknown> = Promise.resolve();
@@ -207,6 +213,7 @@ export const useGame = create<GameStore>((set, get) => {
 
     startTurn: async () => {
       const g = get().game;
+      set({ undoBank: undefined });
       if (!g?.activeTurn || g.activeTurn.started) return;
       await commit({ ...g, activeTurn: { ...g.activeTurn, started: true, startedAt: Date.now() } });
     },
@@ -267,12 +274,26 @@ export const useGame = create<GameStore>((set, get) => {
       return ok && isFinished(res.core) ? 'final' : 'next';
     },
 
+    quickBank: async () => {
+      const g = get().game;
+      if (!g?.activeTurn) return 'next';
+      const rem = remainingMs(g, Date.now());
+      // a bank that ends the game, or one after the time ran out, keeps its confirm screen
+      if ((rem !== null && rem <= 0) || bankEndsGame(g, turnTotal(g.activeTurn.turn))) return 'confirm';
+      const before = get().turns.length;
+      const r = await actions.recordTurn('banked');
+      const turns = get().turns;
+      if (turns.length > before) set({ undoBank: { turnId: turns[turns.length - 1].id, until: Date.now() + UNDO_BANK_MS } });
+      return r;
+    },
+
     undoLastTurn: async () => {
       const g = get().game;
       const turns = get().turns;
       if (!g || turns.length === 0 || g.status === 'archived') return;
       const last = turns[turns.length - 1];
       const rest = turns.slice(0, -1);
+      set({ undoBank: undefined });
       const { core } = replay(
         baseCoreOf(g),
         rest.map((t) => ({

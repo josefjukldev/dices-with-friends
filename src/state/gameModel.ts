@@ -1,4 +1,4 @@
-import { newGame, finalRanking } from '../engine/game';
+import { applyTurn, currentPlayer, isFinished, newGame, finalRanking } from '../engine/game';
 import type { GameCore, TurnOutcome } from '../engine/game';
 import { addStep, initTurn } from '../engine/turn';
 import type { TurnState } from '../engine/turn';
@@ -83,4 +83,11 @@ export function rebuildTurn(steps: Step[], g: Game): TurnState {
     if (r.ok) s = r.value;
   }
   return s;
+}
+
+/** True when banking `total` now would end the game, so the bank should be confirmed on its own screen. */
+export function bankEndsGame(g: Game, total: number): boolean {
+  const core = coreOf(g);
+  const res = applyTurn(core, { playerId: currentPlayer(core).id, kind: 'banked', total });
+  return isFinished(res.core);
 }

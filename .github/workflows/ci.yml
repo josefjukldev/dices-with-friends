@@ -21,3 +21,23 @@ jobs:
       - run: npm run size
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+  visual:
+    # Image diffs of the key screens at 360, 390, 430 and 820 px. Not blocking yet: the baselines were made
+    # outside GitHub's runner, and small font-rendering differences there are expected until they are
+    # regenerated on the runner (run `npm run test:visual -- --update-snapshots` there and commit).
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:visual
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-diffs
+          path: test-results

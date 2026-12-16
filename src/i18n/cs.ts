@@ -141,6 +141,11 @@ export const cs: Record<string, string> = {
   'nav.archive': 'Archiv',
   'nav.settings': 'Nastavení',
 
+  'home.firstTitle': 'Počítejte body bez papíru',
+  'home.first1': 'Jeden telefon počítá za všechny: po každém kole ho předejte dál.',
+  'home.first2': 'Ťukněte na to, co jste odložili; aplikace sečte body a hlídá pravidla.',
+  'home.first3': 'Funguje bez připojení. Hry zůstávají v tomto telefonu.',
+  'home.firstGame': 'Začít první hru',
   'home.inProgress': 'Rozehraná hra',
   'home.finishedPending': 'Hra skončila',
   'home.resume': 'Pokračovat ve hře',
@@ -251,6 +256,7 @@ export const cs: Record<string, string> = {
   'hand.banked': '{name} zapsal(a) +{n}',
   'hand.busted': '{name} propadl(a)',
   'hand.discarded': 'Kolo hráče {name} bylo zahozeno',
+  'hand.undoBank': 'Zpět',
   'hand.undoLast': 'Vrátit poslední kolo',
 
   'turn.round': '{n}. kolo',

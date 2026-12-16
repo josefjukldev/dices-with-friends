@@ -56,6 +56,9 @@ export function useRoute(): Route {
 
 export const APP_NAME = 'Dices with Friends';
 
+/** "Archive · Dices with Friends"; Home's heading is the app name itself. */
+export const screenTitle = (heading?: string | null): string => (heading && heading !== APP_NAME ? `${heading} · ${APP_NAME}` : APP_NAME);
+
 /**
  * After a screen change, name the new screen in the page title and move focus to its heading,
  * so screen readers announce it and keyboard focus is not left on a button that has gone.
@@ -64,7 +67,7 @@ export function announceScreen(root: HTMLElement | null): void {
   if (!root) return;
   const heading = root.querySelector<HTMLElement>('h1, [data-screen-title]');
   const text = heading?.textContent?.trim();
-  document.title = text ? `${text} · ${APP_NAME}` : APP_NAME;
+  document.title = screenTitle(text);
   const target = heading ?? root.querySelector<HTMLElement>('.screen');
   if (!target || target.contains(document.activeElement)) return;
   if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
