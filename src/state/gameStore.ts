@@ -242,6 +242,8 @@ export const useGame = create<GameStore>((set, get) => {
     recordTurn: async (requested) => {
       const g = get().game;
       if (!g?.activeTurn) return 'next';
+      // a repeated tap must not record anything: the next player's turn has not started, or nothing was scored to bank
+      if (!g.activeTurn.started || (requested === 'banked' && turnTotal(g.activeTurn.turn) <= 0)) return 'next';
       const now = Date.now();
       const rem = remainingMs(g, now);
       const expired = rem !== null && rem <= 0;

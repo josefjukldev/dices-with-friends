@@ -12,6 +12,7 @@ export const en: Record<string, string> = {
   'groups.error.denied': 'The server refused the request. Try again later.',
   'groups.error.quota': 'The free daily limit is used up. Sync resumes tomorrow.',
   'groups.error.unexpected': 'Something went wrong. Will retry later.',
+  'groups.error.toolarge': 'A game is too big to share. The others were sent.',
   'groups.received': '{n} {n:game|games} received',
   'groups.autoShare': 'Share my new games',
   'groups.autoShareNote': 'Every game you archive goes to this group',

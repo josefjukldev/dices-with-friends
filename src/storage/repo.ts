@@ -84,9 +84,15 @@ export async function listRecentPlayers(limit = 8): Promise<Player[]> {
   return await db.players.orderBy('lastUsedAt').reverse().limit(limit).toArray();
 }
 
+/** Czech for Czech and Slovak browsers, English for everything else. */
+export function detectLanguage(lang = typeof navigator === 'undefined' ? '' : navigator.language): 'cs' | 'en' {
+  return /^(cs|sk)\b/i.test(lang) ? 'cs' : 'en';
+}
+
 export async function getSettings(): Promise<Settings> {
   const s = await db.settings.get('singleton');
-  const merged = { ...DEFAULT_SETTINGS, ...s };
+  // first run: follow the phone's language (Czech or Slovak phones get Czech, others English)
+  const merged = { ...DEFAULT_SETTINGS, language: s ? DEFAULT_SETTINGS.language : detectLanguage(), ...s };
   // Older installs stored 'system'. Christmas was the default until the seasonal look arrived:
   // move it to 'seasonal' once, so it still shows Christmas in season and game night the rest of the year.
   const known = ['seasonal', 'gamenight', 'christmas', 'light', 'dark'];

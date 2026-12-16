@@ -227,3 +227,35 @@ describe('duplicate hints and name aliases', () => {
 });
 
 export type { Turn };
+
+describe('import never overwrites or trusts blindly (B-02)', () => {
+  it('a turn that reuses the id of a stored turn is dropped', async () => {
+    const a = archivedFixture('mine');
+    await repo.saveGame(a.game);
+    for (const t of a.turns) await (await import('../../src/storage/db')).db.turns.put(t);
+    const other = archivedFixture('theirs');
+    const evil = { ...other.turns[0], id: a.turns[0].id, turnTotal: 99999 };
+    const bundle = buildBundle(other.game, [evil, ...other.turns.slice(1)], { includePlace: false, compact: false });
+    const added = await importBundle(JSON.stringify(bundle));
+    expect(added).toEqual(['theirs']);
+    const kept = (await repo.getTurns('mine')).find((t) => t.id === a.turns[0].id)!;
+    expect(kept.turnTotal).toBe(a.turns[0].turnTotal);
+  });
+
+  it('the same game twice in one file is imported once; malformed turns are skipped', async () => {
+    const x = archivedFixture('dup');
+    const bundle = buildBundle(x.game, [...x.turns, { id: 5 } as unknown as Turn], { includePlace: false, compact: false });
+    bundle.games.push(bundle.games[0]);
+    const added = await importBundle(JSON.stringify(bundle));
+    expect(added).toEqual(['dup']);
+    expect(await repo.getTurns('dup')).toHaveLength(x.turns.length);
+  });
+
+  it('a game with invalid rules is refused', async () => {
+    const x = archivedFixture('badrules');
+    const g = { ...x.game, rules: { ...x.game.rules, single1: 7 } };
+    const p = await inspectBundle(JSON.stringify(buildBundle(g, x.turns, { includePlace: false, compact: false })));
+    expect(p.fresh).toHaveLength(0);
+    expect(p.invalid).toBe(1);
+  });
+});

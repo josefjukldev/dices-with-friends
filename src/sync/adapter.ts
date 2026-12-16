@@ -8,7 +8,7 @@ export interface RemoteDoc {
 
 export type PushResult = 'created' | 'exists';
 
-export type SyncErrorKind = 'network' | 'denied' | 'quota' | 'unexpected';
+export type SyncErrorKind = 'network' | 'denied' | 'quota' | 'toolarge' | 'unexpected';
 
 export class SyncError extends Error {
   constructor(

@@ -12,6 +12,7 @@ export const cs: Record<string, string> = {
   'groups.error.denied': 'Server požadavek odmítl. Zkuste to později.',
   'groups.error.quota': 'Bezplatný denní limit je vyčerpán. Synchronizace se obnoví zítra.',
   'groups.error.unexpected': 'Něco se pokazilo. Zkusí to později.',
+  'groups.error.toolarge': 'Jedna hra je příliš velká ke sdílení. Ostatní se odeslaly.',
   'groups.received': '{n} {n:hra|hry|her} přijato',
   'groups.autoShare': 'Sdílet moje nové hry',
   'groups.autoShareNote': 'Každá archivovaná hra se pošle do této skupiny',

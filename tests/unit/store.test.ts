@@ -65,3 +65,27 @@ describe('game store', () => {
     expect(useGame.getState().game!.activeTurn!.turn.diceRemaining).toBe(3);
   });
 });
+
+describe('repeated taps', () => {
+  it('two concurrent recordTurn calls record one turn (A-01)', async () => {
+    const s = useGame.getState();
+    await s.addStep({ points: 500, source: 'manual' });
+    await Promise.all([s.recordTurn('banked'), s.recordTurn('banked')]);
+    const g = useGame.getState().game!;
+    expect(useGame.getState().turns).toHaveLength(1);
+    expect(g.currentPlayerIndex).toBe(1);
+    expect(g.activeTurn!.started).toBe(false);
+  });
+
+  it('refuses to bank an empty turn', async () => {
+    await useGame.getState().recordTurn('banked');
+    expect(useGame.getState().turns).toHaveLength(0);
+  });
+
+  it('refuses to record a turn that has not started', async () => {
+    await useGame.getState().addStep({ points: 500, source: 'manual' });
+    await useGame.getState().recordTurn('banked');
+    await useGame.getState().recordTurn('bust');
+    expect(useGame.getState().turns).toHaveLength(1);
+  });
+});

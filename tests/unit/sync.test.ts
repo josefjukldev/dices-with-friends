@@ -304,3 +304,43 @@ describe('database upgrade', () => {
     expect(await repo.listGroups()).toEqual([]);
   });
 });
+
+describe('one bad game does not block the group (B-03, B-06)', () => {
+  it('pushes the others and still pulls when one push is refused as too large', async () => {
+    const cloud = createMemoryAdapter();
+    const origPush = cloud.push.bind(cloud);
+    cloud.push = async (gid, doc) => {
+      if (doc.id === 'big') throw new SyncError('toolarge');
+      return origPush(gid, doc);
+    };
+    const group = mkGroup();
+    // a friend's game already in the cloud
+    const friend = mkGroup({ ...group });
+    device();
+    await saveArchived('theirs', 1_000);
+    await syncGroup(friend, cloud);
+    device();
+    await saveArchived('big', 2_000);
+    await saveArchived('small', 3_000);
+    const r = await syncGroup(group, cloud);
+    expect(r.report.pushed).toBe(1);
+    expect(r.report.pulled).toBe(1);
+    expect(r.report.error).toBe('toolarge');
+    expect(r.group.tooLargeIds).toEqual(['big']);
+    const again = await syncGroup(r.group, cloud);
+    expect(again.report.error).toBeUndefined();
+  });
+
+  it('an unreadable document is fetched again and read when it becomes readable', async () => {
+    const cloud = createMemoryAdapter();
+    const group = mkGroup({ autoShare: false });
+    cloud.docs.set(group.id, new Map([['x1', { id: 'x1', iv: 'AAAAAAAAAAAAAAAA', ct: 'AAAA', createdAt: '2026-12-05T10:00:01.000Z' }]]));
+    const first = await syncGroup(group, cloud);
+    expect(first.report.unreadable).toBe(1);
+    expect(first.group.syncedIds).not.toContain('x1');
+    expect(first.group.unreadable?.x1.tries).toBe(1);
+    const second = await syncGroup(first.group, cloud);
+    expect(second.report.unreadable).toBe(1);
+    expect(second.group.unreadable?.x1.tries).toBe(2);
+  });
+});

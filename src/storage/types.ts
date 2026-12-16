@@ -104,6 +104,10 @@ export interface Group {
   cursor?: string;
   /** Game ids known to be in the group already (uploaded by us or received). */
   syncedIds: string[];
+  /** Games that are too big for the group archive: not retried. */
+  tooLargeIds?: string[];
+  /** Documents that could not be read yet (maybe written by a newer app): looked at again a few times. */
+  unreadable?: Record<string, { createdAt: string; tries: number }>;
   lastSyncAt?: number;
   lastError?: string;
   received: number;
