@@ -8,6 +8,10 @@ const clipGame = (g: Game): Game => ({
   players: g.players.map((p) => ({ ...p, name: String(p.name ?? '').slice(0, 24) }))
 });
 
+/**
+ * Version of the backup and game-bundle format. Raise it when the shape of a Game or Turn changes and add a step to
+ * `migrateGame` (storage/migrate.ts). The Dexie database version in db.ts counts table changes only.
+ */
 export const SCHEMA_VERSION = 1;
 
 interface Backup {
@@ -18,6 +22,12 @@ interface Backup {
   turns: unknown[];
   players: unknown[];
   presets: unknown[];
+}
+
+/** True for a file made by a newer version of the app: it is not broken, this app just cannot read it yet. */
+export function isNewerBackup(json: unknown): boolean {
+  const b = json as { app?: unknown; schemaVersion?: unknown } | null;
+  return b?.app === 'farkle-scorekeeper' && typeof b.schemaVersion === 'number' && b.schemaVersion > SCHEMA_VERSION;
 }
 
 /** Structural check of a backup file (kept dependency-free to keep the app small). */
@@ -86,7 +96,7 @@ export async function importAll(text: string, commit: boolean): Promise<ImportRe
     return emptyReport('not-json');
   }
   const b = parseBackup(json);
-  if (!b) return emptyReport('bad-format');
+  if (!b) return emptyReport(isNewerBackup(json) ? 'newer-version' : 'bad-format');
   const report = emptyReport();
   const existingGames = new Set((await db.games.toCollection().primaryKeys()) as string[]);
   const existingPlayers = new Set((await db.players.toCollection().primaryKeys()) as string[]);

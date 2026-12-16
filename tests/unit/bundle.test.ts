@@ -184,7 +184,7 @@ describe('importing a shared game', () => {
   it('refuses a newer schema than this app understands', async () => {
     const { game, turns } = archivedFixture('g7');
     const b = { ...buildBundle(game, turns, { includePlace: false, compact: true }), schemaVersion: 99 };
-    expect(await inspectBundle(JSON.stringify(b))).toMatchObject({ ok: false, error: 'bad-format' });
+    expect(await inspectBundle(JSON.stringify(b))).toMatchObject({ ok: false, error: 'newer-version' });
   });
 
   it('a device id is created once', async () => {
@@ -257,5 +257,13 @@ describe('import never overwrites or trusts blindly (B-02)', () => {
     const p = await inspectBundle(JSON.stringify(buildBundle(g, x.turns, { includePlace: false, compact: false })));
     expect(p.fresh).toHaveLength(0);
     expect(p.invalid).toBe(1);
+  });
+});
+
+describe('newer file format (C-13)', () => {
+  it('is reported as newer, not as broken', async () => {
+    const x = archivedFixture('new1');
+    const b = { ...buildBundle(x.game, x.turns, { includePlace: false, compact: false }), schemaVersion: 99 };
+    expect((await inspectBundle(JSON.stringify(b))).error).toBe('newer-version');
   });
 });

@@ -139,6 +139,11 @@ export interface Settings {
   deviceId?: string;
   /** Alias (lower case) -> display name it should be counted as in statistics. */
   nameAliases?: Record<string, string>;
+  /** When the archive was last exported to a file. */
+  lastExportAt?: number;
+  /** Remind about a backup after several new games or a month. */
+  backupReminder: boolean;
+  backupSnoozeUntil?: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -151,5 +156,6 @@ export const DEFAULT_SETTINGS: Settings = {
   vibration: true,
   defaultPresetId: 'house',
   lastPlayerIds: [],
-  nameAliases: {}
+  nameAliases: {},
+  backupReminder: true
 };

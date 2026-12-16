@@ -3,7 +3,7 @@ import { useRegisterSW } from 'virtual:pwa-register/react';
 import { useGame } from '../state/gameStore';
 import { useSettings } from '../state/settingsStore';
 import { exportCurrentGame } from './exportCurrent';
-import { beep, haptic } from '../platform/haptics';
+import { beep, haptic, unlockAudio } from '../platform/haptics';
 import { keepAwake } from '../platform/wakeLock';
 import { useT } from '../i18n';
 import { announceScreen, navigate, screenTitle, useRoute } from '../ui/router';
@@ -15,6 +15,8 @@ import { useSync } from '../state/syncStore';
 import { SYNC_INTERVAL_MS } from '../sync/config';
 import { LiveBoard } from '../ui/screens/LiveBoard';
 import { Backdrop } from '../ui/xmas/Backdrop';
+import { useChristmas } from '../ui/xmas/useChristmas';
+import { warmSprites } from '../ui/xmas/warm';
 
 // Screens that are not needed to open the app or play a turn load on first use (all are cached for offline use).
 const NewGame = lazy(() => import('../ui/screens/NewGame').then((m) => ({ default: m.NewGame })));
@@ -41,6 +43,10 @@ export function App() {
   const checkTime = useGame((s) => s.checkTime);
   const clearError = useGame((s) => s.clearError);
   const lang = useSettings((s) => s.settings.language);
+  const christmas = useChristmas();
+  useEffect(() => {
+    if (ready && christmas) warmSprites();
+  }, [ready, christmas]);
   const {
     needRefresh: [needRefresh, setNeedRefresh],
     updateServiceWorker
@@ -49,6 +55,10 @@ export function App() {
   useEffect(() => {
     void init();
   }, [init]);
+  useEffect(() => {
+    document.addEventListener('pointerdown', unlockAudio, { passive: true });
+    return () => document.removeEventListener('pointerdown', unlockAudio);
+  }, []);
 
   // resume an unfinished game when the app opens on the home route
   useEffect(() => {

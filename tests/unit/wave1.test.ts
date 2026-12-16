@@ -82,3 +82,22 @@ describe('router', () => {
     expect(parseHash('#/nope/1')).toEqual({ name: 'home' });
   });
 });
+
+describe('backup reminder (B-05)', async () => {
+  const { shouldRemindBackup } = await import('../../src/storage/backupReminder');
+  const DAY = 86_400_000;
+  const now = 100 * DAY;
+  const games = (n: number, at = now - DAY) => Array.from({ length: n }, (_, i) => ({ createdAt: at + i }));
+  const on = { backupReminder: true };
+  it('stays quiet for a few fresh games, speaks after five or after a month', () => {
+    expect(shouldRemindBackup(games(2), on, now)).toBe(false);
+    expect(shouldRemindBackup(games(5), on, now)).toBe(true);
+    expect(shouldRemindBackup(games(2, now - 40 * DAY), on, now)).toBe(true);
+  });
+  it('respects a backup, a snooze and the switch', () => {
+    expect(shouldRemindBackup(games(5), { ...on, lastExportAt: now }, now)).toBe(false);
+    expect(shouldRemindBackup(games(5), { ...on, backupSnoozeUntil: now + DAY }, now)).toBe(false);
+    expect(shouldRemindBackup(games(5), { backupReminder: false }, now)).toBe(false);
+    expect(shouldRemindBackup([], on, now)).toBe(false);
+  });
+});

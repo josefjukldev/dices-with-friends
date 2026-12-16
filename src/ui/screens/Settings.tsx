@@ -2,16 +2,24 @@ import { useEffect, useRef, useState } from 'react';
 import { MascotNote } from '../xmas/Mascot';
 import { BottomNav, ConfirmDialog, Segmented, Switch } from '../components';
 import { BUILT_IN_PRESETS } from '../../engine/presets';
-import { exportAll, importAll } from '../../storage/backup';
+import { importAll } from '../../storage/backup';
+import { exportBackupFile } from '../../app/exportBackup';
 import type { ImportReport } from '../../storage/backup';
 import { listPresets, resetAll } from '../../storage/repo';
 import type { Preset } from '../../storage/types';
 import { useGame } from '../../state/gameStore';
 import { AliasSheet } from './AliasSheet';
 import { useSettings } from '../../state/settingsStore';
-import { downloadBlob } from '../../platform/share';
 import { useT } from '../../i18n';
 import { navigate } from '../router';
+
+/** iPhones have no vibration API, so the switch would do nothing there. */
+const canVibrate = typeof navigator !== 'undefined' && 'vibrate' in navigator;
+
+const isIos = typeof navigator !== 'undefined' && /iPhone|iPad|iPod/.test(navigator.userAgent);
+const standalone =
+  typeof window !== 'undefined' &&
+  (window.matchMedia?.('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true);
 
 export function Settings() {
   const t = useT();
@@ -80,12 +88,14 @@ export function Settings() {
           <h2 className="eyebrow">{t('set.during')}</h2>
           <div className="card flush">
             <Switch checked={settings.sound} onChange={(v) => update({ sound: v })} label={t('set.sound')} note={t('set.soundNote')} />
-            <Switch
-              checked={settings.vibration}
-              onChange={(v) => update({ vibration: v })}
-              label={t('set.vibration')}
-              note={t('set.vibrationNote')}
-            />
+            {canVibrate && (
+              <Switch
+                checked={settings.vibration}
+                onChange={(v) => update({ vibration: v })}
+                label={t('set.vibration')}
+                note={t('set.vibrationNote')}
+              />
+            )}
             <Switch
               checked={settings.saveLocationByDefault}
               onChange={(v) => update({ saveLocationByDefault: v })}
@@ -111,20 +121,16 @@ export function Settings() {
           <h2 className="eyebrow">{t('set.backup')}</h2>
           <div className="card col settings-panel">
             <p className="muted">{t('set.backupBody')}</p>
+            {!standalone && isIos && <p className="muted small">{t('set.installHint')}</p>}
+            <label className="check">
+              <input type="checkbox" checked={settings.backupReminder} onChange={(e) => update({ backupReminder: e.target.checked })} />{' '}
+              {t('set.remind')}
+            </label>
             <label className="check">
               <input type="checkbox" checked={exclude} onChange={(e) => setExclude(e.target.checked)} /> {t('set.excludeLoc')}
             </label>
             <div className="grid2">
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={async () =>
-                  downloadBlob(
-                    await exportAll({ excludeLocation: exclude }),
-                    `dices-with-friends-${new Date().toISOString().slice(0, 10)}.json`
-                  )
-                }
-              >
+              <button type="button" className="btn btn-primary" onClick={() => exportBackupFile(exclude)}>
                 {t('set.export')}
               </button>
               <button type="button" className="btn btn-outline" onClick={() => fileRef.current?.click()}>
@@ -195,7 +201,9 @@ export function Settings() {
           body={
             pending.report.ok
               ? t('set.importSummary', { n: pending.report.newGames, e: pending.report.existingGames, i: pending.report.invalidGames })
-              : t('set.importBad')
+              : pending.report.error === 'newer-version'
+                ? t('import.error.newer-version')
+                : t('set.importBad')
           }
           onConfirm={async () => {
             if (pending.report.ok) {

@@ -20,15 +20,34 @@ export const setSound = (on: boolean) => {
   soundOn = on;
 };
 
-export function beep(): void {
-  if (!soundOn || typeof AudioContext === 'undefined') return;
+let ctx: AudioContext | undefined;
+const audio = (): AudioContext | undefined => {
+  if (typeof AudioContext === 'undefined') return undefined;
+  return (ctx ??= new AudioContext());
+};
+
+/** Call from a tap: iPhones only let a page make sound after the person has touched it, so the one shared context is made and woken here. */
+export function unlockAudio(): void {
+  if (!soundOn) return;
   try {
-    const ctx = new AudioContext();
-    const osc = ctx.createOscillator();
+    const c = audio();
+    if (c && c.state === 'suspended') void c.resume();
+  } catch {
+    /* ignored */
+  }
+}
+
+export function beep(): void {
+  if (!soundOn) return;
+  try {
+    const c = audio();
+    if (!c) return;
+    if (c.state === 'suspended') void c.resume();
+    const osc = c.createOscillator();
     osc.frequency.value = 880;
-    osc.connect(ctx.destination);
+    osc.connect(c.destination);
     osc.start();
-    osc.stop(ctx.currentTime + 0.4);
+    osc.stop(c.currentTime + 0.4);
   } catch {
     /* ignored */
   }

@@ -5,6 +5,8 @@ import { DiceHero } from '../xmas/Mascot';
 import { useGame } from '../../state/gameStore';
 import { listArchive } from '../../storage/repo';
 import { seasonSummary } from '../../review/crossGame';
+import { shouldRemindBackup, SNOOZE_DAYS } from '../../storage/backupReminder';
+import { exportBackupFile } from '../../app/exportBackup';
 import { useSettings } from '../../state/settingsStore';
 import type { Game } from '../../storage/types';
 import { useT } from '../../i18n';
@@ -36,6 +38,9 @@ export function Home() {
   // first visit: nothing played yet, so explain the app in three lines and lead with the first game
   const firstRun = loaded && !game && all.length === 0;
   const aliases = useSettings((st) => st.settings.nameAliases);
+  const settings = useSettings((st) => st.settings);
+  const [openedAt] = useState(() => Date.now());
+  const remind = loaded && shouldRemindBackup(all, settings, openedAt);
   const season = seasonSummary(all, new Date().getFullYear(), aliases ?? {});
 
   return (
@@ -53,6 +58,24 @@ export function Home() {
         <h1>Dices with Friends</h1>
       </header>
       <main className="content">
+        {remind && (
+          <section className="card" aria-label={t('home.backupTitle')}>
+            <strong>{t('home.backupTitle')}</strong>
+            <p className="muted small">{t('home.backupBody')}</p>
+            <div className="row gap">
+              <button type="button" className="btn btn-primary small-btn" onClick={() => exportBackupFile(false)}>
+                {t('home.backupNow')}
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline small-btn"
+                onClick={() => useSettings.getState().update({ backupSnoozeUntil: Date.now() + SNOOZE_DAYS * 86_400_000 })}
+              >
+                {t('home.backupLater')}
+              </button>
+            </div>
+          </section>
+        )}
         {game && (
           <section className="card resume" aria-label={t('home.inProgress')}>
             <div className="row between">
