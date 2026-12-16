@@ -319,7 +319,8 @@ export const cs: Record<string, string> = {
   'confirm.lost': 'ztraceno {n}',
   'confirm.penalty': 'Trest za propadnutí: −{n}',
   'confirm.next': 'Další na řadě',
-  'confirm.pass': 'Potvrdit a předat',
+  'confirm.pass': 'Zapsat a předat',
+  'confirm.passBust': 'Propad a předat',
   'confirm.gameEnds': 'Tímto kolem hra končí.',
 
   'table.title': 'Pohled na stůl',

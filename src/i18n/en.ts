@@ -319,7 +319,8 @@ export const en: Record<string, string> = {
   'confirm.lost': '{n} lost',
   'confirm.penalty': 'Bust penalty: −{n}',
   'confirm.next': 'Next up',
-  'confirm.pass': 'Confirm & pass',
+  'confirm.pass': 'Bank & pass',
+  'confirm.passBust': 'Bust & pass',
   'confirm.gameEnds': 'This turn ends the game.',
 
   'table.title': 'Table view',

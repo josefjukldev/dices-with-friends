@@ -109,7 +109,7 @@ export function Confirm({ route }: { route: Route }) {
             setBusy(false);
           }}
         >
-          {t('confirm.pass')}
+          {kind === 'bank' ? t('confirm.pass') : t('confirm.passBust')}
         </button>
       </div>
     </div>

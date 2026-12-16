@@ -12,11 +12,11 @@ Legend: [x] done and covered by an automated test or check, [~] done in the prot
 - [~] M6 Settings, i18n, backup, PWA, accessibility (see gaps)
 
 ## Quality checks run on this prototype
-- Unit tests: 141 passing (engine, review, storage, backup, store, i18n keys and plurals).
+- Unit tests: 175 passing (engine, review, storage, backup, store, sync, wake lock, i18n keys and plurals).
 - E2E (Playwright, Pixel 5 profile): 38 passing, including no-scroll fit checks, two-browser sharing and group-sync tests, at four iPhone Chrome viewports, including crash recovery, offline, time mode, backup round trip, share (1080x1350 PNG, `navigator.share` mocked and fallback), location granted and denied.
 - axe (WCAG 2.1 A/AA) scans of 14 screens and sheets in light and dark: no violations.
 - Lighthouse (mobile, local preview): performance 98, accessibility 100, best practices 96. Installability is covered by the manifest and service worker, not by Lighthouse 12 (no PWA category).
-- First load: 449 KB JS, 139 KB gzipped.
+- First load: about 128 KB JS gzipped (budget 140 KB); install precache about 609 KiB (budget 700 KiB, `npm run size`).
 
 ## Acceptance checklist
 ### Game setup
@@ -196,3 +196,15 @@ Run before each release on one iPhone (Safari) and one Android phone (Chrome), i
 - [ ] Screen reader (VoiceOver, TalkBack): a whole turn can be played; the score after banking is announced.
 - [ ] Table view on a tablet in landscape: names and scores readable from 1.5 m.
 - [ ] Group sync (if used): an archived game appears on a second phone in the group.
+
+## Audit fixes (releases 1 to 3, from the audit of 16 Dec 2026)
+Specification: the published "Dices with Friends: audit and fix specification". Item ids are from that document.
+- A-01 A repeated tap can no longer record a turn: `recordTurn` ignores a turn that has not started and a bank of 0 points; the Confirm button is disabled while it works.
+- B-02 Imports (link, file, group sync, backup) share one check (`storage/importCheck.ts`): valid rules and result, unique ids, turn shape, and a turn whose id already exists is dropped, so an import never overwrites.
+- B-03 / B-06 Sync: one game that cannot be sent (too big: new "toolarge" status, not retried) no longer stops the others or the pull. A document that cannot be read is fetched again on later syncs (up to 50 tries) instead of being forgotten. Note: retry is bounded by tries, not by an app version.
+- B-04 Wake lock is asked for again when the app comes back to the foreground.
+- B-05 Home shows a backup reminder after 5 new games or a month without an export (snooze 7 days, switch in Settings > Backup). The "storage protected" status already existed in Settings. On iPhone, Settings suggests adding the app to the Home Screen.
+- B-08 Sprites are no longer precached: they are cached on first use and fetched ahead once the Christmas look is on. `npm run size` also checks the install precache.
+- C-09 First run follows the phone's language (cs and sk give Czech, everything else English). C-10 Theme and manifest colours are game-night indigo. C-11 One shared audio context unlocked by a tap; the vibration switch is hidden where the browser has no vibration. C-12 Coverage floors for storage, sync and state. C-13 A file from a newer format says so; `storage/migrate.ts` is the hook for future format changes.
+- U-14 Outside the Christmas look the hand-over shows a toss of dice. U-15 The disabled Bank button is an outline with readable text. U-16 The confirm button reads "Bank & pass" or "Bust & pass". Left as is: the preset name "House rules (note)" (it is the preset's own name, not a copy bug) and the text sizes of the mode switch (already 13 to 14 px).
+- T-17 CSP gets `object-src`, `base-uri`, `form-action`; Dependabot added. Visual baselines must be regenerated (hand-over and Confirm screens changed).

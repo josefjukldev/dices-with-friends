@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { PlayerBadge } from '../components';
 import { StarLights } from '../xmas';
 import { MascotFill } from '../xmas/Mascot';
+import { useChristmas } from '../xmas/useChristmas';
+import { DiceFace } from '../DiceFace';
+import type { Face } from '../../engine/types';
 import { leadStatus } from '../../engine/ranking';
 import { useGame } from '../../state/gameStore';
 import { useT } from '../../i18n';
@@ -11,6 +14,7 @@ import { Timer, currentOf, playerOf, toTarget } from './shared';
 import { useCountUp } from '../hooks';
 
 export function HandOver() {
+  const christmas = useChristmas();
   const t = useT();
   const f = useFmt();
   const game = useGame((s) => s.game);
@@ -134,6 +138,15 @@ export function HandOver() {
               );
             })}
         </ol>
+        {!christmas && (
+          <div className="dice-fill hide-short" aria-hidden="true">
+            {[0, 1, 2].map((i) => (
+              <span key={i} style={{ '--r': `${[-14, 8, -5][i]}deg` } as React.CSSProperties}>
+                <DiceFace face={(((game.turnCount * 5 + i * 2) % 6) + 1) as Face} size={56} />
+              </span>
+            ))}
+          </div>
+        )}
         <MascotFill mood={inFinal ? 'hero' : ls.kind === 'behind' ? 'idea' : ls.kind === 'ahead' ? 'proud' : 'hello'} />
       </main>
       <div className="action-bar single col">

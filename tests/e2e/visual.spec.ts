@@ -73,7 +73,7 @@ for (const run of RUNS) {
     await startTurn(page);
     await page.getByRole('button', { name: /^BUST/ }).click();
     await snap(page, '10-confirm-bust', w);
-    await page.getByRole('button', { name: /Confirm & pass/ }).click();
+    await page.getByRole('button', { name: /(Bank|Bust) & pass/ }).click();
     await startTurn(page);
     await quick(page);
     await page.getByRole('button', { name: /^3×1 \+/ }).click();
@@ -84,10 +84,10 @@ for (const run of RUNS) {
     await page.goBack();
     await startTurn(page);
     await page.getByRole('button', { name: /^BUST/ }).click();
-    await page.getByRole('button', { name: /Confirm & pass/ }).click();
+    await page.getByRole('button', { name: /(Bank|Bust) & pass/ }).click();
     await startTurn(page);
     await page.getByRole('button', { name: /^BUST/ }).click();
-    await page.getByRole('button', { name: /Confirm & pass/ }).click();
+    await page.getByRole('button', { name: /(Bank|Bust) & pass/ }).click();
     await expect(page.getByText('Game over')).toBeVisible();
     await snap(page, '12-final', w);
     await page.getByRole('button', { name: 'Archive game' }).click();

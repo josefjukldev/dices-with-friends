@@ -79,7 +79,7 @@ test('bust, undo last turn and scoreboard edit', async ({ page }) => {
   await startTurn(page);
   await quick(page);
   await page.getByRole('button', { name: /^BUST/ }).click();
-  await page.getByRole('button', { name: /Confirm & pass/ }).click();
+  await page.getByRole('button', { name: /(Bank|Bust) & pass/ }).click();
   await expect(page.getByText('Ann busted')).toBeVisible();
   await page.getByRole('button', { name: 'Undo last turn' }).click();
   await expect(page.locator('.turn-total')).toHaveText('0');
@@ -108,7 +108,7 @@ test('time mode: expiry mid-turn asks to finish the turn, then ends the game', a
   await page.clock.fastForward(61000);
   await expect(page.getByText('Time is up – finish this turn.')).toBeVisible();
   await page.getByRole('button', { name: /^BANK/ }).click();
-  await page.getByRole('button', { name: /Confirm & pass/ }).click();
+  await page.getByRole('button', { name: /(Bank|Bust) & pass/ }).click();
   await expect(page.getByText('Game over')).toBeVisible();
 });
 

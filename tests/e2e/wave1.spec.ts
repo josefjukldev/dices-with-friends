@@ -39,3 +39,12 @@ test('each new screen is named in the title and gets focus', async ({ page }) =>
   await startTurn(page);
   await expect(page).toHaveTitle(/^Ann's turn · Dices with Friends$/);
 });
+
+test('a double tap on "Bust & pass" records one turn only', async ({ page }) => {
+  await fresh(page);
+  await startGame(page, ['Ann', 'Bob']);
+  await startTurn(page);
+  await page.getByRole('button', { name: 'BUST' }).click();
+  await page.getByRole('button', { name: /Bust & pass/ }).dblclick();
+  await expect(page.locator('h1')).toHaveText('Bob');
+});
