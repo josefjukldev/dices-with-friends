@@ -22,11 +22,9 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
   visual:
-    # Image diffs of the key screens at 360, 390, 430 and 820 px. Not blocking yet: the first baselines were
-    # made outside GitHub's runner, which renders text slightly differently. Run the "Update visual baselines"
-    # workflow once on this branch, then remove continue-on-error to make the check blocking.
+    # Image diffs of the key screens at 360, 390, 430 and 820 px against baselines made on GitHub's runner.
+    # After an intended design change, run the "Update visual baselines" workflow on the branch.
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
