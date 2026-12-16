@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { BottomNav, PlayerBadge, Sheet } from '../components';
-import { Gingerbread } from '../xmas/Mascot';
+import { Gingerbread, MascotNote, useChristmas } from '../xmas/Mascot';
 import { ImportPreview } from './ImportPreview';
 import { decodePayload, payloadFromLink } from '../../storage/bundle';
 import { findDuplicateHints } from '../../review/crossGame';
@@ -11,6 +11,7 @@ import { useT } from '../../i18n';
 import { useFmt } from '../format';
 
 export function Archive() {
+  const christmas = useChristmas();
   const t = useT();
   const f = useFmt();
   const [all, setAll] = useState<Game[]>([]);
@@ -87,11 +88,16 @@ export function Archive() {
         <div className="list">
           {loaded && all.length === 0 && (
             <div className="empty-state">
-              <Gingerbread mood="yawn" size={110} />
+              <Gingerbread mood={christmas ? 'snowman' : 'yawn'} size={110} />
               <p className="muted center-text">{t('archive.empty')}</p>
             </div>
           )}
-          {loaded && all.length > 0 && games.length === 0 && <p className="muted center-text">{t('archive.noMatch')}</p>}
+          {loaded && all.length > 0 && games.length === 0 && (
+            <>
+              <MascotNote mood="daydream" />
+              <p className="muted center-text">{t('archive.noMatch')}</p>
+            </>
+          )}
           {games.map((g) => {
             const w = g.players.find((p) => p.playerId === g.result?.winnerIds[0]);
             return (

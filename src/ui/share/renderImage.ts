@@ -1,4 +1,5 @@
 import { paletteOf } from '../palette';
+import { ICONS } from '../xmas/icons';
 import type { Game } from '../../storage/types';
 import { spriteUrl } from '../xmas/Mascot';
 import { SPRITE_RATIO } from '../xmas/spriteRatio';
@@ -107,14 +108,18 @@ function badge(
     ctx.fillStyle = q.fill;
     ctx.fill(q.path);
   }
-  if (p.icon.key === 'gingerbread') {
+  if (p.icon.image) {
+    if (headImage?.complete) ctx.drawImage(headImage, 0, 0, 28, 28);
     ctx.fillStyle = '#FFFFFF';
+    ctx.strokeStyle = '#C98B45';
+    ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.arc(p.icon.at[0], p.icon.at[1], 5.2, 0, Math.PI * 2);
+    ctx.arc(p.icon.at[0], p.icon.at[1], 5.6, 0, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
   }
   ctx.fillStyle = p.ink;
-  ctx.font = '900 11px system-ui, sans-serif';
+  ctx.font = `900 ${p.icon.image ? 10 : 11}px system-ui, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(name.trim().charAt(0).toUpperCase(), p.icon.at[0], p.icon.at[1] + 0.4);
@@ -128,8 +133,13 @@ function fit(ctx: CanvasRenderingContext2D, text: string, max: number): string {
   return t + '…';
 }
 
-/** Loads the party gingerbread (the final screen's pose) for the picture; null when it cannot be fetched. */
-export function loadMascot(): Promise<HTMLImageElement | null> {
+// the gingerbread player icon (a data URI, so it is there at once once decoded)
+const headImage: HTMLImageElement | null = typeof Image === 'undefined' ? null : new Image();
+if (headImage) headImage.src = ICONS.gingerbread.image!;
+
+/** Loads the party gingerbread (the final screen's pose) and the player icon for the picture; null when the pose cannot be fetched. */
+export async function loadMascot(): Promise<HTMLImageElement | null> {
+  await headImage?.decode().catch(() => undefined);
   return new Promise((resolve) => {
     const img = new Image();
     img.onload = () => resolve(img);

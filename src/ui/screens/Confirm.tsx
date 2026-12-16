@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { PlayerBadge } from '../components';
-import { Gingerbread } from '../xmas/Mascot';
+import { Gingerbread, useChristmas } from '../xmas/Mascot';
 import type { Mood } from '../xmas/Mascot';
 import { CELEBRATION_SCORE } from '../../engine/presets';
 import { turnTotal } from '../../engine/turn';
@@ -18,6 +18,7 @@ import type { Route } from '../router';
 export function Confirm({ route }: { route: Route }) {
   const t = useT();
   const f = useFmt();
+  const christmas = useChristmas();
   const game = useGame((s) => s.game);
   const rem = useRemaining(game);
   const record = useGame((s) => s.recordTurn);
@@ -52,7 +53,9 @@ export function Confirm({ route }: { route: Route }) {
         ? 'party'
         : total >= CELEBRATION_SCORE
           ? 'celebrate'
-          : pick<Mood>(['thumbsup', 'cookie', 'peace', 'proud', 'cocoa']);
+          : pick<Mood>(
+              christmas ? ['thumbsup', 'candycane', 'cocoa', 'laugh', 'silly'] : ['thumbsup', 'cookie', 'peace', 'laugh', 'silly']
+            );
 
   return (
     <div className="screen">

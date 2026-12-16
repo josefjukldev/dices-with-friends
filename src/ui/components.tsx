@@ -12,9 +12,10 @@ export function PlayerBadge({ name, seat, colour, size = 40 }: { name: string; s
   // outline first (around the union of all parts), then the fills on top
   const outline = p.icon.parts.map((q) => `<path d="${q.d}"/>`).join('');
   const fills = p.icon.parts.map((q) => `<path d="${q.d}" fill="${q.f === 'c' ? p.colour : PART_FILL[q.f]}"/>`).join('');
-  // the gingerbread's letter sits on a small icing badge so it does not fight with the belly dots
-  const icing = p.icon.key === 'gingerbread' ? `<circle cx="${lx}" cy="${ly}" r="5.2" fill="#FFFFFF"/>` : '';
-  const inner = `<g class="badge-line" fill="none" stroke-width="3.4" stroke-linejoin="round">${outline}</g>${fills}${icing}<text x="${lx}" y="${ly}" text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="900" fill="${p.ink}" style="font-family:inherit">${letter}</text>`;
+  // the gingerbread's letter sits on a small icing badge in the corner of its picture
+  const picture = p.icon.image ? `<image href="${p.icon.image}" x="0" y="0" width="28" height="28"/>` : '';
+  const icing = p.icon.image ? `<circle cx="${lx}" cy="${ly}" r="5.6" fill="#FFFFFF" stroke="#C98B45" stroke-width="1"/>` : '';
+  const inner = `<g class="badge-line" fill="none" stroke-width="3.4" stroke-linejoin="round">${outline}</g>${fills}${picture}${icing}<text x="${lx}" y="${ly}" text-anchor="middle" dominant-baseline="central" font-size="${p.icon.image ? 10 : 11}" font-weight="900" fill="${p.ink}" style="font-family:inherit">${letter}</text>`;
   return (
     <svg aria-hidden="true" className="badge" width={size} height={size} viewBox="0 0 28 28" dangerouslySetInnerHTML={{ __html: inner }} />
   );

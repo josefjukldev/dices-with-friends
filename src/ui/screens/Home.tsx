@@ -134,7 +134,7 @@ export function Home() {
             </div>
           </section>
         )}
-        <DiceHero />
+        <DiceHero mood={game ? 'whistle' : all.length > 0 ? 'dance' : 'hello'} />
       </main>
       <BottomNav active="home" />
       {confirmNew && (

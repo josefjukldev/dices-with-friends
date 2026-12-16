@@ -74,9 +74,11 @@ export function TurnEntry() {
           ? bank.canBank
             ? 'thumbsup'
             : 'wise'
-          : inFinal
-            ? 'hope'
-            : 'wonder';
+          : (game.consecutiveBusts[p.playerId] ?? 0) > 0
+            ? 'angry'
+            : inFinal
+              ? 'hope'
+              : 'wonder';
 
   const add = async (s: Parameters<typeof addStep>[0]) => {
     const ok = await addStep(s);
