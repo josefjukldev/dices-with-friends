@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ConfirmDialog, PlayerBadge, Segmented, Sheet } from '../components';
-import { Illustration } from '../xmas';
+import { HotIcon } from '../xmas';
 import { Gingerbread } from '../xmas/Mascot';
 import type { Mood } from '../xmas/Mascot';
 import { CELEBRATION_SCORE } from '../../engine/presets';
@@ -174,7 +174,7 @@ export function TurnEntry() {
         <div className="dice-box">
           {turn.hotDicePending ? (
             <span className="hot-pill" role="status">
-              <Illustration name="comet" size={30} /> {t('turn.hot')}
+              <HotIcon size={30} /> {t('turn.hot')}
             </span>
           ) : (
             <strong>{t('turn.diceLeft', { n: turn.diceKnown ? turn.diceRemaining : '?' })}</strong>
@@ -186,7 +186,7 @@ export function TurnEntry() {
           </span>
           {!turn.diceKnown && game.rules.hotDice && (
             <button type="button" className="chip hot-btn" onClick={hotDice}>
-              <Illustration name="comet" size={26} /> {t('turn.forceHot')}
+              <HotIcon size={26} /> {t('turn.forceHot')}
             </button>
           )}
         </div>

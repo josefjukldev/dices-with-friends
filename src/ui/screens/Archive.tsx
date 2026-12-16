@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BottomNav, PlayerBadge, Sheet } from '../components';
-import { Gingerbread, MascotNote, useChristmas } from '../xmas/Mascot';
+import { Gingerbread, MascotNote } from '../xmas/Mascot';
+import { useChristmas } from '../xmas/useChristmas';
 import { ImportPreview } from './ImportPreview';
 import { decodePayload, payloadFromLink } from '../../storage/bundle';
 import { findDuplicateHints } from '../../review/crossGame';

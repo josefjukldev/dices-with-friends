@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { PlayerBadge } from '../components';
-import { Gingerbread, useChristmas } from '../xmas/Mascot';
+import { Gingerbread } from '../xmas/Mascot';
+import { useChristmas } from '../xmas/useChristmas';
 import type { Mood } from '../xmas/Mascot';
 import { CELEBRATION_SCORE } from '../../engine/presets';
 import { turnTotal } from '../../engine/turn';
@@ -65,9 +66,11 @@ export function Confirm({ route }: { route: Route }) {
         </span>
       </header>
       <main className="content center-v center-v-confirm">
-        <div className="mascot-slot" aria-hidden="true">
-          <Gingerbread mood={mood} />
-        </div>
+        {christmas && (
+          <div className="mascot-slot" aria-hidden="true">
+            <Gingerbread mood={mood} />
+          </div>
+        )}
         <div className="row gap">
           <PlayerBadge name={p.name} seat={p.seat} colour={p.colour} size={44} />
           <h1>{kind === 'bank' ? t('confirm.banks', { name: p.name }) : t('confirm.busts', { name: p.name })}</h1>

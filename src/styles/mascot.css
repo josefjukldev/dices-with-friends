@@ -129,13 +129,37 @@
   opacity: 0.16;
   animation: drift-bob 6s ease-in-out infinite;
 }
-.comet-pass {
+.shooting-sky {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.ss {
   position: absolute;
   left: 0;
   top: 0;
+  width: 0;
+  height: 0;
   opacity: 0;
-  animation: comet-pass 16s ease-in infinite;
-  animation-delay: -6s;
+  will-change: transform, opacity;
+}
+.ss svg {
+  position: absolute;
+  left: -226px;
+  top: -24px;
+  overflow: visible;
+}
+.ss-tail {
+  transform-origin: 226px 24px;
+  transform-box: view-box;
+}
+.ss-spark {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  opacity: 0;
+  pointer-events: none;
 }
 @keyframes flake-fall {
   from {
@@ -154,34 +178,12 @@
     transform: translateY(-10px) rotate(4deg);
   }
 }
-@keyframes comet-pass {
-  0% {
-    opacity: 0;
-    transform: translate(-20vw, 6vh);
-  }
-  3% {
-    opacity: 0.7;
-  }
-  14% {
-    opacity: 0.7;
-    transform: translate(100vw, 40vh);
-  }
-  15%,
-  100% {
-    opacity: 0;
-    transform: translate(100vw, 40vh);
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .flake {
     animation: none;
     top: var(--y);
   }
-  .drift,
-  .comet-pass {
+  .drift {
     animation: none;
-  }
-  .comet-pass {
-    display: none;
   }
 }

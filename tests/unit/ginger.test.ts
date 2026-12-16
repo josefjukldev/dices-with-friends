@@ -22,3 +22,16 @@ describe('gingerbread sprites', () => {
     expect(ICONS.gingerbread.image!.length).toBeLessThan(6000);
   });
 });
+
+describe('Christmas-only icons', () => {
+  it('gives every Christmas icon a plain shape for the other looks', async () => {
+    const { ICONS, iconFor } = await import('../../src/ui/xmas/icons');
+    for (const icon of Object.values(ICONS)) {
+      const plain = iconFor(icon, false);
+      expect(plain.image).toBeUndefined();
+      expect(plain.parts.length).toBeGreaterThan(0);
+      expect(iconFor(icon, true)).toBe(icon);
+    }
+    expect(new Set(Object.values(ICONS).map((i) => iconFor(i, false).key)).size).toBe(8);
+  });
+});

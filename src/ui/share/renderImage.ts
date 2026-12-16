@@ -1,5 +1,5 @@
 import { paletteOf } from '../palette';
-import { ICONS } from '../xmas/icons';
+import { ICONS, iconFor } from '../xmas/icons';
 import type { Game } from '../../storage/types';
 import { spriteUrl } from '../xmas/Mascot';
 import { SPRITE_RATIO } from '../xmas/spriteRatio';
@@ -93,9 +93,11 @@ function badge(
   x: number,
   y: number,
   s: number,
-  outline = '#FFFFFF'
+  outline = '#FFFFFF',
+  christmas = false
 ) {
-  const p = paletteOf(seat, colour);
+  const p = { ...paletteOf(seat, colour) };
+  p.icon = iconFor(p.icon, christmas);
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(s / 28, s / 28);
@@ -214,7 +216,17 @@ export function drawShare(
     const cx = 64 + podiumShift + i * (colW + 20) + colW / 2;
     const place = r === top[0] ? 1 : r === top[1] ? 2 : 3;
     const barH = place === 1 ? 160 : place === 2 ? 120 : 90;
-    badge(ctx, r.name, r.seat, r.colour, cx - 44, baseY - barH - 150, 88, themeKey === 'light' ? '#111418' : '#FFFFFF');
+    badge(
+      ctx,
+      r.name,
+      r.seat,
+      r.colour,
+      cx - 44,
+      baseY - barH - 150,
+      88,
+      themeKey === 'light' ? '#111418' : '#FFFFFF',
+      themeKey === 'christmas'
+    );
     ctx.fillStyle = themeKey === 'colourful' ? '#FFFFFF' : T.text;
     ctx.textAlign = 'center';
     ctx.font = font(800, 32);
@@ -252,7 +264,7 @@ export function drawShare(
     ctx.font = font(800, 32);
     ctx.fillText(r.rank, 92, y + rowH / 2 + 11);
     const bs = Math.min(56, rowH - 10);
-    badge(ctx, r.name, r.seat, r.colour, 150, y + (rowH - bs) / 2, bs, T.rowText);
+    badge(ctx, r.name, r.seat, r.colour, 150, y + (rowH - bs) / 2, bs, T.rowText, themeKey === 'christmas');
     ctx.textAlign = 'left';
     ctx.fillStyle = T.rowText;
     ctx.font = font(800, 32);
@@ -289,8 +301,8 @@ export function drawShare(
     ctx.fillText(fit(ctx, a.detail, aw - 36), x + 20, aTop + ah * 0.84);
   });
 
-  // the party gingerbread fills the blank space above the footer, bottom right, when there is room for it
-  if (mascot && (themeKey === 'christmas' || themeKey === 'gamenight')) {
+  // the party gingerbread (Christmas share look only) fills the blank space above the footer, bottom right, when there is room for it
+  if (mascot && themeKey === 'christmas') {
     const freeTop = aTop + awardsH + 24;
     const freeH = h - 70 - freeTop;
     if (freeH >= 190) {

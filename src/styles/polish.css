@@ -156,6 +156,9 @@
   max-height: none;
   width: auto;
 }
+.mfill.dice .dice-hero.dice-only {
+  gap: clamp(20px, 12cqw, 48px);
+}
 .dice-col {
   display: flex;
   flex-direction: column;
