@@ -1,0 +1,84 @@
+/* Game night: the everyday look. Indigo table, chalk text, amber actions, teal accents; no seasonal decorations. */
+:root[data-theme='gamenight'] {
+  --bg: #1d2145;
+  --surface: #151838;
+  --text: #ffffff;
+  --muted: #d3d7f2;
+  --border: #6870b0;
+  --primary: #ffb627;
+  --on-primary: #171a3a;
+  --danger: #ffa3a3;
+  --danger-fill: #d93a3a;
+  --warn: #ffd166;
+  --warn-bg: #3b3317;
+  --seg: #151838;
+  --disabled-bg: #2d3268;
+  --disabled-fg: #c6cbec;
+  --off: #6870b0;
+  --marker-line: #ffffff;
+  --accent: #2ec4b6;
+  --font: 'Nunito Variable', 'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  color-scheme: dark;
+}
+
+/* warm lamp light over the table, a teal glow from the other side */
+:root[data-theme='gamenight'] .frame {
+  background:
+    radial-gradient(70% 38% at 100% 0%, rgba(255, 182, 39, 0.18), transparent 70%),
+    radial-gradient(80% 44% at 0% 100%, rgba(46, 196, 182, 0.2), transparent 70%), var(--bg);
+}
+:root[data-theme='gamenight'] .screen > .app-head {
+  padding-bottom: 10px;
+}
+:root[data-theme='gamenight'] .card {
+  border-color: rgba(255, 182, 39, 0.45);
+  box-shadow: inset 4px 0 0 var(--accent);
+}
+:root[data-theme='gamenight'] .bottom-nav,
+:root[data-theme='gamenight'] .action-bar {
+  background: #181b3e;
+  border-top: 2px solid var(--primary);
+}
+:root[data-theme='gamenight'] .btn-outline {
+  border-color: var(--primary);
+}
+:root[data-theme='gamenight'] .turn .btn-danger {
+  background: var(--danger-fill);
+  border-color: #ffffff;
+  color: #ffffff;
+}
+:root[data-theme='gamenight'] .turn-total,
+:root[data-theme='gamenight'] .turn-bar .score-box strong,
+:root[data-theme='gamenight'] .huge-num.primary {
+  color: #ffc857;
+}
+:root[data-theme='gamenight'] h1 {
+  color: #ffffff;
+  text-shadow: 0 2px 0 rgba(46, 196, 182, 0.45);
+}
+:root[data-theme='gamenight'] .pill {
+  border-color: var(--primary);
+  color: #ffc857;
+}
+:root[data-theme='gamenight'] .badge-stack .badge {
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.35));
+}
+/* wide screens: a calm felt around the phone column */
+@media (min-width: 700px) {
+  :root[data-theme='gamenight'] body {
+    background:
+      radial-gradient(60% 40% at 8% 90%, rgba(46, 196, 182, 0.18), transparent 70%),
+      radial-gradient(60% 40% at 92% 10%, rgba(255, 182, 39, 0.16), transparent 70%), #151838;
+  }
+}
+
+/* Christmas decorations (star lights, snow, comet) belong to the Christmas look only */
+:root:not([data-theme='christmas']) .fx-lights,
+:root:not([data-theme='christmas']) .backdrop .flake,
+:root:not([data-theme='christmas']) .backdrop .comet-pass {
+  display: none;
+}
+
+.drift-die {
+  opacity: 0.12;
+}

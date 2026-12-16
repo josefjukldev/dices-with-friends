@@ -121,7 +121,10 @@ export interface Preset {
 export interface Settings {
   id: 'singleton';
   language: 'cs' | 'en';
-  theme: 'christmas' | 'light' | 'dark';
+  /** 'seasonal' (default): game night, with Christmas from 1 Dec to 6 Jan. */
+  theme: 'seasonal' | 'gamenight' | 'christmas' | 'light' | 'dark';
+  /** Set once the old Christmas default has been moved to 'seasonal'. */
+  seasonalMigrated?: boolean;
   saveLocationByDefault: boolean;
   sound: boolean;
   vibration: boolean;
@@ -137,7 +140,8 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   id: 'singleton',
   language: 'cs',
-  theme: 'christmas',
+  theme: 'seasonal',
+  seasonalMigrated: true,
   saveLocationByDefault: false,
   sound: false,
   vibration: true,

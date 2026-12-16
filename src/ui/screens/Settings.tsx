@@ -61,13 +61,17 @@ export function Settings() {
             <Segmented
               value={settings.theme}
               label={t('set.theme')}
+              cols={3}
               options={[
+                { value: 'seasonal', label: t('set.seasonal') },
+                { value: 'gamenight', label: t('set.gamenight') },
                 { value: 'christmas', label: t('set.christmas') },
                 { value: 'light', label: t('set.light') },
                 { value: 'dark', label: t('set.dark') }
               ]}
               onChange={(v) => update({ theme: v })}
             />
+            {settings.theme === 'seasonal' && <p className="muted small theme-note">{t('set.seasonalNote')}</p>}
           </div>
         </section>
         <section>

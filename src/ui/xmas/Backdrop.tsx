@@ -1,4 +1,8 @@
 import { Illustration } from './index';
+import { DiceFace } from '../DiceFace';
+import type { Face } from '../../engine/types';
+import { useSettings } from '../../state/settingsStore';
+import { resolveTheme } from '../theme';
 import type { IllustrationName } from './index';
 
 // Fixed, hand-placed so the layout is stable between renders. x/y are percentages of the screen.
@@ -19,7 +23,26 @@ const SYMBOLS: { name: IllustrationName; x: number; y: number; size: number; del
 ];
 
 /** Soft Christmas scenery behind every screen but the turn entry: falling snow, floating symbols and a passing comet. */
+// Outside the Christmas look, a few loose dice float instead of the winter symbols.
+const DICE: { face: Face; x: number; y: number; size: number; delay: number }[] = [
+  { face: 5, x: 84, y: 50, size: 44, delay: 0 },
+  { face: 3, x: 6, y: 66, size: 52, delay: -2 },
+  { face: 6, x: 72, y: 84, size: 48, delay: -4 },
+  { face: 1, x: 14, y: 86, size: 40, delay: -1 }
+];
+
 export function Backdrop() {
+  const christmas = useSettings((s) => resolveTheme(s.settings.theme) === 'christmas');
+  if (!christmas)
+    return (
+      <div className="backdrop" aria-hidden="true">
+        {DICE.map((d, i) => (
+          <span key={i} className="drift drift-die" style={{ left: `${d.x}%`, top: `${d.y}%`, animationDelay: `${d.delay}s` }}>
+            <DiceFace face={d.face} size={d.size} />
+          </span>
+        ))}
+      </div>
+    );
   return (
     <div className="backdrop" aria-hidden="true">
       {FLAKES.map((f, i) => (

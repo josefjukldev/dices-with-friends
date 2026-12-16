@@ -45,6 +45,12 @@ export function Board() {
           </small>
         </span>
         <Timer game={game} />
+        <a className="icon-btn" href="#/table" aria-label={t('table.open')} title={t('table.open')}>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="12" rx="2" />
+            <path d="M8 21h8M12 17v4" />
+          </svg>
+        </a>
       </header>
       <div className="pad-x">
         <Segmented

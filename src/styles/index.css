@@ -1,0 +1,20 @@
+/*
+ * Stylesheet entry. Order matters: later files may refine earlier ones.
+ * tokens   colours, sizes and fonts; a theme only changes these (plus its own decorations in themes/)
+ * fx       star lights and illustrations
+ * base     reset, layout primitives and shared components (buttons, cards, chips, sheets, bars)
+ * screens  per-screen pieces (turn, hand-over, board, final, share)
+ * fit      fit-to-screen rules for phones (no page scroll), by visible height
+ * mascot   the gingerbread and the backdrop
+ * themes/  per-theme decorations
+ * polish   later visual refinements per screen
+ */
+@import './tokens.css';
+@import './fx.css';
+@import './base.css';
+@import './screens.css';
+@import './fit.css';
+@import './mascot.css';
+@import './themes/christmas.css';
+@import './themes/gamenight.css';
+@import './polish.css';

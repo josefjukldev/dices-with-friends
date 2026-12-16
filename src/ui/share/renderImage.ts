@@ -12,9 +12,22 @@ export interface ShareLabels {
   headline: string;
 }
 
-export type ShareTheme = 'christmas' | 'light' | 'dark' | 'colourful';
+export type ShareTheme = 'gamenight' | 'christmas' | 'light' | 'dark' | 'colourful';
 
 const THEMES = {
+  gamenight: {
+    rowText: '#FFFFFF',
+    rowMuted: '#D3D7F2',
+    accent: '#FFC857',
+    bg: '#1D2145',
+    surface: '#151838',
+    text: '#FFFFFF',
+    muted: '#D3D7F2',
+    border: '#4A5190',
+    primary: '#FFB627',
+    onPrimary: '#171A3A',
+    gray: '#3B4280'
+  },
   christmas: {
     rowText: '#FFFFFF',
     rowMuted: '#D7E6DE',
@@ -127,8 +140,9 @@ export function drawShare(canvas: HTMLCanvasElement, game: Game, L: ShareLabels,
   ctx.fillRect(0, 0, w, h);
 
   // brand band
-  const bandBg = themeKey === 'colourful' ? '#0A2C73' : themeKey === 'christmas' ? '#0B2E22' : T.primary;
-  const bandFg = themeKey === 'colourful' || themeKey === 'christmas' ? '#FFFFFF' : T.onPrimary;
+  const bandBg =
+    themeKey === 'colourful' ? '#0A2C73' : themeKey === 'christmas' ? '#0B2E22' : themeKey === 'gamenight' ? '#151838' : T.primary;
+  const bandFg = themeKey === 'colourful' || themeKey === 'christmas' || themeKey === 'gamenight' ? '#FFFFFF' : T.onPrimary;
   ctx.fillStyle = bandBg;
   ctx.fillRect(0, 0, w, 290);
   ctx.strokeStyle = bandFg;
@@ -248,7 +262,7 @@ export function drawShare(canvas: HTMLCanvasElement, game: Game, L: ShareLabels,
   });
 
   // the Ta-da gingerbread fills the blank space above the footer, bottom right, when there is room for it
-  if (themeKey === 'christmas') {
+  if (themeKey === 'christmas' || themeKey === 'gamenight') {
     const freeTop = aTop + awardsH + 24;
     const freeH = h - 70 - freeTop;
     if (freeH >= 190) {

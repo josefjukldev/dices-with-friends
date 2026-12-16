@@ -94,12 +94,19 @@ describe('repository', () => {
     expect((await repo.getSettings()).language).toBe('en');
   });
 
-  it('starts on the Christmas theme and maps the old "system" value to it', async () => {
-    expect((await repo.getSettings()).theme).toBe('christmas');
+  it('starts on the seasonal look, maps old values to it and moves the old Christmas default once', async () => {
+    expect((await repo.getSettings()).theme).toBe('seasonal');
     await repo.saveSettings({ ...(await repo.getSettings()), theme: 'system' as never });
-    expect((await repo.getSettings()).theme).toBe('christmas');
+    expect((await repo.getSettings()).theme).toBe('seasonal');
     await repo.saveSettings({ ...(await repo.getSettings()), theme: 'dark' });
     expect((await repo.getSettings()).theme).toBe('dark');
+    // an install from before the seasonal look, still on the old Christmas default
+    await repo.saveSettings({ ...(await repo.getSettings()), theme: 'christmas', seasonalMigrated: undefined });
+    const migrated = await repo.getSettings();
+    expect(migrated.theme).toBe('seasonal');
+    // choosing Christmas afterwards sticks
+    await repo.saveSettings({ ...migrated, theme: 'christmas' });
+    expect((await repo.getSettings()).theme).toBe('christmas');
   });
 
   it('recent players are ordered by last use', async () => {

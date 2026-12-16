@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { remainingMs } from '../state/gameModel';
 import type { Game } from '../storage/types';
 
@@ -15,4 +15,31 @@ export function useNow(ms = 1000): number {
 export function useRemaining(game: Game | undefined): number | null {
   const now = useNow(500);
   return game ? remainingMs(game, now) : null;
+}
+
+const reducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/**
+ * Counts a number up (or down) from `from` to `to` over `ms`, once per change of `to`.
+ * Shows the final value at once under reduced motion.
+ */
+export function useCountUp(to: number, from: number, ms = 700): number {
+  const [anim, setAnim] = useState<{ to: number; value: number } | null>(null);
+  const raf = useRef(0);
+  const still = reducedMotion() || from === to;
+  useEffect(() => {
+    if (still) return;
+    const start = performance.now();
+    const step = (t: number) => {
+      const k = Math.min(1, (t - start) / ms);
+      const eased = 1 - (1 - k) ** 3;
+      setAnim({ to, value: Math.round(from + (to - from) * eased) });
+      if (k < 1) raf.current = requestAnimationFrame(step);
+    };
+    raf.current = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf.current);
+  }, [to, from, ms, still]);
+  if (still) return to;
+  // before the first frame of a new count, start from `from`
+  return anim && anim.to === to ? anim.value : from;
 }
