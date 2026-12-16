@@ -4,6 +4,8 @@ import { StarLights } from '../xmas';
 import { DiceHero } from '../xmas/Mascot';
 import { useGame } from '../../state/gameStore';
 import { listArchive } from '../../storage/repo';
+import { seasonSummary } from '../../review/crossGame';
+import { useSettings } from '../../state/settingsStore';
 import type { Game } from '../../storage/types';
 import { useT } from '../../i18n';
 import { useFmt } from '../format';
@@ -33,6 +35,8 @@ export function Home() {
   const startNew = () => (game ? setConfirmNew(true) : navigate('new'));
   // first visit: nothing played yet, so explain the app in three lines and lead with the first game
   const firstRun = loaded && !game && all.length === 0;
+  const aliases = useSettings((st) => st.settings.nameAliases);
+  const season = seasonSummary(all, new Date().getFullYear(), aliases ?? {});
 
   return (
     <div className="screen">
@@ -85,6 +89,16 @@ export function Home() {
         <button type="button" className={'btn big-btn ' + (firstRun ? 'btn-primary' : 'btn-outline')} onClick={startNew}>
           ＋ {firstRun ? t('home.firstGame') : t('home.newGame')}
         </button>
+        {season.games > 0 && !game && (
+          <a href="#/stats" className="card season-card" aria-label={t('home.seasonAria', { y: season.year })}>
+            <span className="eyebrow">{t('home.season', { y: season.year })}</span>
+            <span className="season-line">
+              <span>{t('home.seasonGames', { n: season.games })}</span>
+              {season.topWinner && <span>{t('home.seasonWins', { name: season.topWinner.name, n: season.topWinner.wins })}</span>}
+              {season.bestTurn && <span>{t('home.seasonBest', { name: season.bestTurn.name, n: f.n(season.bestTurn.points) })}</span>}
+            </span>
+          </a>
+        )}
         {!firstRun && (
           <section>
             <div className="row between">

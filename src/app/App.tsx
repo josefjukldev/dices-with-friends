@@ -27,6 +27,7 @@ const Groups = lazy(() => import('../ui/screens/Groups').then((m) => ({ default:
 const Join = lazy(() => import('../ui/screens/Join').then((m) => ({ default: m.Join })));
 const Settings = lazy(() => import('../ui/screens/Settings').then((m) => ({ default: m.Settings })));
 const Stats = lazy(() => import('../ui/screens/Stats').then((m) => ({ default: m.Stats })));
+const TableView = lazy(() => import('../ui/screens/TableView').then((m) => ({ default: m.TableView })));
 
 export function App() {
   const t = useT();
@@ -172,6 +173,9 @@ export function App() {
       break;
     case 'stats':
       screen = <Stats />;
+      break;
+    case 'table':
+      screen = <TableView />;
       break;
     case 'home':
       screen = <Home />;

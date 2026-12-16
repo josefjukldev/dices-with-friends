@@ -159,3 +159,27 @@ Decisions by Josef: replace the bank confirmation with an undo bar (Bust and gam
 - First run (F3): Home with no games and no game in progress explains the app in three lines and leads with "Start your first game".
 - Turn bar (D2): the round and target line stays on one line at 12 px so the bar does not grow.
 - Tests (T2, T3): property tests with fast-check (`tests/unit/properties.test.ts`: scoring, turn total and undo, game scores, on every preset; thousands of random cases). Visual snapshots of 15 key screens at 360, 390, 430 and 820 px (`tests/e2e/visual.spec.ts`, `npm run test:visual`); in CI as a separate, blocking job; baselines are made on GitHub's runner by the "Update visual baselines" workflow. Totals: 155 unit tests, 43 browser tests plus 4 visual runs (60 images).
+
+## Review Wave 3: delight and depth
+Decision by Josef: game night is the year-round look, and Christmas switches on by itself from 1 December to 6 January.
+- Themes (F2, D1, B5): the stylesheet is split into `src/styles/` (tokens, effects, base, screens, fit, mascot, polish) with one file per theme under `src/styles/themes/`. New "Game night" theme: deep indigo, warm amber, teal accents, floating dice in the background; snow, lights and comets show only in the Christmas theme. Settings > Theme now offers Seasonal (default), Game night, Christmas, Light and Dark; `src/ui/theme.ts` resolves Seasonal by date and is re-checked when the app comes back to the foreground. A saved "Christmas" from before this change becomes "Seasonal" once (`seasonalMigrated`), so nobody is stuck in December colours. The share image has a game-night palette too.
+- Stats (F5): best bank streak, best comeback (deepest deficit turned into a win) and closest rival with an ahead–behind record (`playerTotals` in `src/review/crossGame.ts`).
+- Season card (D4): Home shows this year's games, most wins and best turn, linking to Stats (`seasonSummary`). Hidden while a game is in progress.
+- Motion (D3): the hand-over counts the score up from before to after the bank, the turn total pops when it changes, the Hot dice pill bursts, the banked row glows on the mini standings and podium bars grow. All of it is off under "reduce motion" (`useCountUp` returns the end value at once).
+- Table view (F4): `#/table`, from the turn menu and the Standings header. Large names and scores, progress to the target, the current player with their running turn total, and the last turn. On screens 700 px and wider it uses the full width, for a tablet in the middle of the table.
+- Tests: 159 unit tests (4 new in `tests/unit/wave3.test.ts`), a browser test for the table view with an axe scan, and visual snapshots for the game-night theme at 360 and 820 px.
+
+### Real-phone checklist (T4)
+Run before each release on one iPhone (Safari) and one Android phone (Chrome), installed to the Home Screen.
+- [ ] Install from the browser; the icon, name and splash colour are right; it opens full screen.
+- [ ] Airplane mode: open the app, play a full game, archive it, open it in the archive.
+- [ ] Kill the app mid-turn and reopen: the turn and its picks are still there.
+- [ ] One-handed play: Start turn, picks, Bank, Bust and Undo all reachable with the thumb; no tap lands on the wrong button.
+- [ ] Keyboard: the manual keypad and name fields do not hide the Bank button or push the layout.
+- [ ] Notch and home bar: nothing sits under the status bar or the gesture bar, in portrait and landscape.
+- [ ] Reduce motion on: no count-up, pops or floating dice; Reduce motion off: they play smoothly.
+- [ ] Theme: Seasonal shows Christmas in December and game night after 6 January (change the phone's date to check).
+- [ ] Share: the image share opens the system share sheet; the share link opens the game on the other phone.
+- [ ] Screen reader (VoiceOver, TalkBack): a whole turn can be played; the score after banking is announced.
+- [ ] Table view on a tablet in landscape: names and scores readable from 1.5 m.
+- [ ] Group sync (if used): an archived game appears on a second phone in the group.

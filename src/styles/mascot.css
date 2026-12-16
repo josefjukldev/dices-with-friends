@@ -1,0 +1,186 @@
+/* Gingerbread mascot */
+.gb {
+  display: block;
+  flex-shrink: 0;
+}
+.gb * {
+  transform-box: view-box;
+}
+.gb-all {
+  transform-origin: 60px 128px;
+}
+
+.gb-tear {
+  opacity: 0.9;
+}
+/* cry: droop, tremble, tears running down */
+
+.gb-cry .gb-all {
+  animation: gb-tremble 0.22s linear infinite;
+}
+/* dance: hop, sway, arms and legs alternate */
+.gb-dance .gb-all {
+  animation: gb-dance 0.9s ease-in-out infinite;
+}
+
+.gb-dance .gb-shadow {
+  animation: gb-shadow 0.7s ease-in-out infinite;
+  transform-origin: 60px 133px;
+}
+
+/* happy and wave */
+.gb-happy .gb-all,
+.gb-wave .gb-all {
+  animation: gb-bob 2.2s ease-in-out infinite;
+}
+
+@keyframes gb-tremble {
+  0%,
+  100% {
+    transform: translateX(-1.6px);
+  }
+  50% {
+    transform: translateX(1.6px);
+  }
+}
+@keyframes gb-tear {
+  0% {
+    transform: translateY(-4px) scale(0.6);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(46px) scale(1);
+    opacity: 0;
+  }
+}
+@keyframes gb-hop {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-4deg);
+  }
+  25% {
+    transform: translateY(-9px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(0) rotate(4deg);
+  }
+  75% {
+    transform: translateY(-9px) rotate(0deg);
+  }
+}
+
+@keyframes gb-shadow {
+  0%,
+  50%,
+  100% {
+    transform: scaleX(1);
+  }
+  25%,
+  75% {
+    transform: scaleX(0.8);
+  }
+}
+@keyframes gb-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gb *,
+  .gb {
+    animation: none !important;
+  }
+}
+
+/* Backdrop: snow and floating Christmas symbols behind the screens */
+.frame-main {
+  position: relative;
+}
+.screen {
+  position: relative;
+  z-index: 1;
+}
+.backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.flake {
+  position: absolute;
+  top: -12px;
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0.55;
+  animation: flake-fall linear infinite;
+}
+.drift {
+  position: absolute;
+  opacity: 0.16;
+  animation: drift-bob 6s ease-in-out infinite;
+}
+.comet-pass {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  animation: comet-pass 16s ease-in infinite;
+  animation-delay: -6s;
+}
+@keyframes flake-fall {
+  from {
+    transform: translate(0, 0);
+  }
+  to {
+    transform: translate(var(--drift, 20px), 110dvh);
+  }
+}
+@keyframes drift-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-4deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(4deg);
+  }
+}
+@keyframes comet-pass {
+  0% {
+    opacity: 0;
+    transform: translate(-20vw, 6vh);
+  }
+  3% {
+    opacity: 0.7;
+  }
+  14% {
+    opacity: 0.7;
+    transform: translate(100vw, 40vh);
+  }
+  15%,
+  100% {
+    opacity: 0;
+    transform: translate(100vw, 40vh);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flake {
+    animation: none;
+    top: var(--y);
+  }
+  .drift,
+  .comet-pass {
+    animation: none;
+  }
+  .comet-pass {
+    display: none;
+  }
+}

@@ -1,0 +1,65 @@
+/* Christmas: fir green ground, chalk text, gold actions (Farkle Christmas design system). Never light for the table. */
+:root[data-theme='christmas'] {
+  --bg: #0f3d2e;
+  --surface: #0b2e22;
+  --text: #ffffff;
+  --muted: #d7e6de;
+  --border: #5f8f7b;
+  --primary: #d4a64a;
+  --on-primary: #0b2e22;
+  --danger: #ff9aa0;
+  --danger-fill: #c8202f;
+  --warn: #f2c14e;
+  --warn-bg: #3d3412;
+  --seg: #0b2e22;
+  --disabled-bg: #1d5240;
+  --disabled-fg: #bcd3c8;
+  --off: #5f8f7b;
+  --marker-line: #ffffff;
+  --font: 'Nunito Variable', 'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  color-scheme: dark;
+}
+
+/* Christmas: balance the green with red and gold */
+:root[data-theme='christmas'] .frame {
+  background:
+    radial-gradient(70% 38% at 100% 0%, rgba(242, 193, 78, 0.2), transparent 70%),
+    radial-gradient(80% 44% at 0% 100%, rgba(229, 52, 63, 0.3), transparent 70%),
+    radial-gradient(60% 30% at 100% 100%, rgba(229, 52, 63, 0.18), transparent 70%), var(--bg);
+}
+:root[data-theme='christmas'] .screen > .app-head {
+  padding-bottom: 10px;
+}
+:root[data-theme='christmas'] .card {
+  border-color: rgba(212, 166, 74, 0.6);
+  box-shadow: inset 4px 0 0 var(--danger-fill);
+}
+:root[data-theme='christmas'] .bottom-nav,
+:root[data-theme='christmas'] .action-bar {
+  background: #0f4231;
+  border-top: 2px solid var(--primary);
+}
+:root[data-theme='christmas'] .btn-outline {
+  border-color: var(--primary);
+}
+:root[data-theme='christmas'] .turn .btn-danger {
+  background: var(--danger-fill);
+  border-color: #ffffff;
+  color: #ffffff;
+}
+:root[data-theme='christmas'] .turn-total,
+:root[data-theme='christmas'] .turn-bar .score-box strong,
+:root[data-theme='christmas'] .huge-num.primary {
+  color: #f2c14e;
+}
+:root[data-theme='christmas'] h1 {
+  color: #ffffff;
+  text-shadow: 0 2px 0 rgba(200, 32, 47, 0.55);
+}
+:root[data-theme='christmas'] .pill {
+  border-color: var(--primary);
+  color: #f2c14e;
+}
+:root[data-theme='christmas'] .badge-stack .badge {
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.35));
+}

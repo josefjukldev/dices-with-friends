@@ -149,6 +149,7 @@ export function TurnEntry() {
         <div className="col">
           <span className="eyebrow">{t('turn.total')}</span>
           <strong
+            key={total}
             className="turn-total"
             aria-live="polite"
             aria-label={t('turn.aria', { name: p.name, total: f.n(total), dice: turn.diceKnown ? turn.diceRemaining : '?' })}
@@ -368,6 +369,9 @@ export function TurnEntry() {
           <div className="stack">
             <a className="btn btn-outline" href="#/board">
               {t('board.title')}
+            </a>
+            <a className="btn btn-outline" href="#/table">
+              {t('table.open')}
             </a>
             <button type="button" className="btn btn-outline" onClick={() => setSheet('rules')}>
               {t('turn.rules')}

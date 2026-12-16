@@ -1,0 +1,104 @@
+.badge .badge-line {
+  stroke: var(--marker-line, #ffffff);
+}
+.fx-lights {
+  display: block;
+  width: 100%;
+  height: clamp(50px, 10dvh, 84px);
+  flex-shrink: 0;
+  overflow: visible;
+  margin-bottom: 0;
+  pointer-events: none;
+}
+.fx-ill {
+  display: block;
+  flex-shrink: 0;
+  overflow: visible;
+}
+.fx-ill:not(.fx-animated) * {
+  animation: none !important;
+}
+.fx-lights .glow,
+.fx-lights .tw {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fx-glow 2.4s ease-in-out infinite;
+}
+.fx-lights .tw {
+  animation-name: fx-tw;
+  animation-duration: 3s;
+}
+.fx-lights .bb {
+  animation: fx-lit 2.4s ease-in-out infinite;
+}
+.fx-ill .wob {
+  transform-box: fill-box;
+  transform-origin: 50% 92%;
+  animation: fx-wob 1.8s ease-in-out infinite;
+}
+.fx-ill .bob {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fx-bob 2.2s ease-in-out infinite;
+}
+.fx-ill .pulse,
+.fx-ill .glow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fx-glow 2.4s ease-in-out infinite;
+}
+@keyframes fx-glow {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+}
+@keyframes fx-lit {
+  0%,
+  100% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes fx-tw {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.55) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15) rotate(25deg);
+  }
+}
+@keyframes fx-wob {
+  0%,
+  100% {
+    transform: rotate(-5deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
+}
+@keyframes fx-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx-lights *,
+  .fx-ill * {
+    animation: none !important;
+  }
+}

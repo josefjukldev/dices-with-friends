@@ -4,24 +4,28 @@ import { bank, fresh, quick, startTurn } from './helpers';
 
 // Visual snapshots of the key screens at four widths. A design change shows up as an image diff
 // in the Playwright report (soft checks: one run reports every screen that changed). Update the baselines on purpose with: npm run test:visual -- --update-snapshots
-const WIDTHS = [
-  { width: 360, height: 640 },
-  { width: 390, height: 780 },
-  { width: 430, height: 860 },
-  { width: 820, height: 1180 }
+// December shows the Christmas look; June shows the everyday game night look (the default "Seasonal" theme).
+const RUNS = [
+  { width: 360, height: 640, date: '2026-12-16T19:30:00', look: '' },
+  { width: 390, height: 780, date: '2026-12-16T19:30:00', look: '' },
+  { width: 430, height: 860, date: '2026-12-16T19:30:00', look: '' },
+  { width: 820, height: 1180, date: '2026-12-16T19:30:00', look: '' },
+  { width: 360, height: 640, date: '2026-06-16T19:30:00', look: 'gamenight-' },
+  { width: 820, height: 1180, date: '2026-06-16T19:30:00', look: 'gamenight-' }
 ];
 
-const snap = (page: Page, name: string, w: number) =>
+const snap = (page: Page, name: string, w: string) =>
   expect.soft(page).toHaveScreenshot(`${w}-${name}.png`, { animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.01 });
 
-for (const vp of WIDTHS) {
-  test(`key screens look as approved at ${vp.width} px @visual`, async ({ page }) => {
+for (const run of RUNS) {
+  const vp = { width: run.width, height: run.height };
+  test(`key screens look as approved at ${run.width} px ${run.look ? 'in game night ' : ''}@visual`, async ({ page }) => {
     test.setTimeout(120000);
     // fixed date so game names and times are the same on every run
-    await page.clock.setFixedTime(new Date('2026-12-16T19:30:00'));
+    await page.clock.setFixedTime(new Date(run.date));
     await page.setViewportSize(vp);
     await fresh(page);
-    const w = vp.width;
+    const w = `${run.look}${vp.width}`;
     await snap(page, '01-home-first-run', w);
     await page.getByRole('button', { name: /Start your first game/ }).click();
     await page.getByRole('textbox', { name: 'Player 1 name' }).fill('Ann');

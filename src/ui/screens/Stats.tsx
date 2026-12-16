@@ -54,6 +54,20 @@ export function Stats() {
                   <strong>{f.n(r.bestTurn)}</strong>
                 </div>
               </div>
+              <div className="grid3 stats">
+                <div>
+                  <small className="muted">{t('stats.streak')}</small>
+                  <strong>{r.bestStreak}</strong>
+                </div>
+                <div>
+                  <small className="muted">{t('stats.comeback')}</small>
+                  <strong>{r.bestComeback > 0 ? f.n(r.bestComeback) : '–'}</strong>
+                </div>
+                <div>
+                  <small className="muted">{r.rival ? t('stats.vs', { name: r.rival.name }) : t('stats.rival')}</small>
+                  <strong>{r.rival ? `${r.rival.ahead}–${r.rival.behind}` : '–'}</strong>
+                </div>
+              </div>
             </div>
           ))}
         </div>

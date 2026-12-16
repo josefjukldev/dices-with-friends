@@ -14,7 +14,8 @@ export const ROUTES = [
   'join',
   'import',
   'settings',
-  'stats'
+  'stats',
+  'table'
 ] as const;
 export type RouteName = (typeof ROUTES)[number];
 

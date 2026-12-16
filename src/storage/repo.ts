@@ -87,8 +87,14 @@ export async function listRecentPlayers(limit = 8): Promise<Player[]> {
 export async function getSettings(): Promise<Settings> {
   const s = await db.settings.get('singleton');
   const merged = { ...DEFAULT_SETTINGS, ...s };
-  // Older installs stored 'system'; everyone starts on the Christmas look now.
-  if (merged.theme !== 'light' && merged.theme !== 'dark') merged.theme = 'christmas';
+  // Older installs stored 'system'. Christmas was the default until the seasonal look arrived:
+  // move it to 'seasonal' once, so it still shows Christmas in season and game night the rest of the year.
+  const known = ['seasonal', 'gamenight', 'christmas', 'light', 'dark'];
+  if (!known.includes(merged.theme)) merged.theme = 'seasonal';
+  if (!merged.seasonalMigrated) {
+    if (merged.theme === 'christmas') merged.theme = 'seasonal';
+    merged.seasonalMigrated = true;
+  }
   return merged;
 }
 

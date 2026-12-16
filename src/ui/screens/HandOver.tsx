@@ -8,6 +8,7 @@ import { useT } from '../../i18n';
 import { useFmt } from '../format';
 import { navigate } from '../router';
 import { Timer, currentOf, playerOf, toTarget } from './shared';
+import { useCountUp } from '../hooks';
 
 export function HandOver() {
   const t = useT();
@@ -32,6 +33,9 @@ export function HandOver() {
     if (!game) navigate('', true);
     else if (game.status === 'finishedPending') navigate('final', true);
   }, [game]);
+  const lastTurn = turns[turns.length - 1];
+  // the banked score counts up once, right after the bank
+  const shownAfter = useCountUp(lastTurn?.scoreAfter ?? 0, lastTurn?.scoreBefore ?? 0);
   if (!game || game.status === 'finishedPending') return null;
 
   const p = currentOf(game);
@@ -70,7 +74,7 @@ export function HandOver() {
                     : t('hand.discarded', { name: lastP.name })}
               </strong>
               <small className="muted">
-                {f.n(last.scoreBefore)} → {f.n(last.scoreAfter)}
+                {f.n(last.scoreBefore)} → {f.n(shownAfter)}
               </small>
             </span>
             {undoOpen && (
@@ -111,7 +115,17 @@ export function HandOver() {
             .map(({ x, sc }, _i, all) => {
               const rank = all.findIndex((r) => r.sc === sc) + 1;
               return (
-                <li key={x.playerId} className={x.playerId === p.playerId ? 'current' : undefined}>
+                <li
+                  key={x.playerId}
+                  className={
+                    [
+                      x.playerId === p.playerId ? 'current' : '',
+                      last?.result === 'banked' && last.playerId === x.playerId ? 'just-banked' : ''
+                    ]
+                      .filter(Boolean)
+                      .join(' ') || undefined
+                  }
+                >
                   <span className="mb-rank">{rank}</span>
                   <PlayerBadge name={x.name} seat={x.seat} colour={x.colour} size={22} />
                   <span className="mb-name">{x.name}</span>
