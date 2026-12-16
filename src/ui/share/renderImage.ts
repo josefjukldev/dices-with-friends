@@ -1,6 +1,8 @@
 import { paletteOf } from '../palette';
 import type { Game } from '../../storage/types';
-import { drawTaDa } from '../xmas/drawGinger';
+import { spriteUrl } from '../xmas/Mascot';
+import { SPRITE_RATIO } from '../xmas/spriteRatio';
+import { POSES } from '../xmas/poses';
 
 export interface ShareLabels {
   title: string;
@@ -126,10 +128,26 @@ function fit(ctx: CanvasRenderingContext2D, text: string, max: number): string {
   return t + '…';
 }
 
+/** Loads the party gingerbread (the final screen's pose) for the picture; null when it cannot be fetched. */
+export function loadMascot(): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = spriteUrl('party');
+  });
+}
+
 export const SHARE_SIZE = { w: 1080, h: 1350 };
 
 /** Draws the 1080x1350 dashboard. Never includes coordinates; the place label only when passed in. */
-export function drawShare(canvas: HTMLCanvasElement, game: Game, L: ShareLabels, themeKey: ShareTheme): void {
+export function drawShare(
+  canvas: HTMLCanvasElement,
+  game: Game,
+  L: ShareLabels,
+  themeKey: ShareTheme,
+  mascot: HTMLImageElement | null = null
+): void {
   const { w, h } = SHARE_SIZE;
   canvas.width = w;
   canvas.height = h;
@@ -261,13 +279,14 @@ export function drawShare(canvas: HTMLCanvasElement, game: Game, L: ShareLabels,
     ctx.fillText(fit(ctx, a.detail, aw - 36), x + 20, aTop + ah * 0.84);
   });
 
-  // the Ta-da gingerbread fills the blank space above the footer, bottom right, when there is room for it
-  if (themeKey === 'christmas' || themeKey === 'gamenight') {
+  // the party gingerbread fills the blank space above the footer, bottom right, when there is room for it
+  if (mascot && (themeKey === 'christmas' || themeKey === 'gamenight')) {
     const freeTop = aTop + awardsH + 24;
     const freeH = h - 70 - freeTop;
     if (freeH >= 190) {
       const size = Math.min(freeH, 380);
-      drawTaDa(ctx, w - 64 - size * 0.88, h - 60 - size, size);
+      const width = size * SPRITE_RATIO[POSES.indexOf('party')]!;
+      ctx.drawImage(mascot, w - 64 - width, h - 60 - size, width, size);
     }
   }
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { MascotNote } from '../xmas/Mascot';
 import { BackButton } from '../components';
 import { ImportPreview } from './ImportPreview';
 import { decodePayload } from '../../storage/bundle';
@@ -31,6 +32,7 @@ export function ImportScreen({ payload }: { payload?: string }) {
         {!state && <p className="muted center-text">…</p>}
         {state && 'error' in state && (
           <div className="stack">
+            <MascotNote mood="shrug" />
             <div className="banner banner-bad" role="alert">
               {t('import.link.' + state.error)}
             </div>

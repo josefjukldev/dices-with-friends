@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { PlayerBadge } from '../components';
 import { Gingerbread } from '../xmas/Mascot';
+import type { Mood } from '../xmas/Mascot';
 import { CELEBRATION_SCORE } from '../../engine/presets';
 import { turnTotal } from '../../engine/turn';
 import { applyTurn, currentPlayer, isFinished } from '../../engine/game';
@@ -38,7 +39,20 @@ export function Confirm({ route }: { route: Route }) {
     kind === 'bust' && bp && (game.consecutiveBusts[p.playerId] ?? 0) + 1 === bp.afterConsecutive ? Math.min(bp.points, score) : 0;
   const after = kind === 'bank' ? score + total : score - penalty;
 
-  const mood = kind === 'bust' ? 'cry' : total >= CELEBRATION_SCORE ? 'dance' : 'yum';
+  // a bust is a sad moment (flat on the ground after a penalty, in tears after a big loss); a bank is a small party
+  const pick = <T,>(poses: T[]): T => poses[(game.round + p.seat) % poses.length]!;
+  const mood: Mood =
+    kind === 'bust'
+      ? penalty > 0
+        ? 'flat'
+        : total >= CELEBRATION_SCORE
+          ? 'cry'
+          : pick<Mood>(['sad', 'scared', 'furious'])
+      : !next
+        ? 'party'
+        : total >= CELEBRATION_SCORE
+          ? 'celebrate'
+          : pick<Mood>(['thumbsup', 'cookie', 'peace', 'proud', 'cocoa']);
 
   return (
     <div className="screen">

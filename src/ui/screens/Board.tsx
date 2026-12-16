@@ -137,7 +137,7 @@ export function Board() {
             })}
           </div>
         )}
-        <MascotFill mood="think" />
+        <MascotFill mood={game.status === 'finishedPending' ? 'cheer' : 'wonder'} />
       </main>
       <div className={'action-bar ' + (game.status === 'finishedPending' ? 'single' : 'two')}>
         <a className="btn btn-primary" href={back}>

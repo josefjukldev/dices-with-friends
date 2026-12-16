@@ -1,87 +1,32 @@
-/* Gingerbread mascot */
+/* Gingerbread mascot: a picture from the character sheet, moved as a whole */
 .gb {
   display: block;
   flex-shrink: 0;
-}
-.gb * {
-  transform-box: view-box;
+  object-fit: contain;
+  object-position: 50% 100%;
+  user-select: none;
+  -webkit-user-drag: none;
 }
 .gb-all {
-  transform-origin: 60px 128px;
+  transform-origin: 50% 100%;
 }
-
-.gb-tear {
-  opacity: 0.9;
+.gb-bob {
+  animation: gb-bob 2.4s ease-in-out infinite;
 }
-/* cry: droop, tremble, tears running down */
-
-.gb-cry .gb-all {
-  animation: gb-tremble 0.22s linear infinite;
+.gb-hop {
+  animation: gb-hop 0.9s ease-in-out infinite;
 }
-/* dance: hop, sway, arms and legs alternate */
-.gb-dance .gb-all {
-  animation: gb-dance 0.9s ease-in-out infinite;
+.gb-run {
+  animation: gb-run 0.5s ease-in-out infinite;
 }
-
-.gb-dance .gb-shadow {
-  animation: gb-shadow 0.7s ease-in-out infinite;
-  transform-origin: 60px 133px;
+.gb-shake {
+  animation: gb-tremble 0.24s linear infinite;
 }
-
-/* happy and wave */
-.gb-happy .gb-all,
-.gb-wave .gb-all {
-  animation: gb-bob 2.2s ease-in-out infinite;
+.gb-sway {
+  animation: gb-sway 2.6s ease-in-out infinite;
 }
-
-@keyframes gb-tremble {
-  0%,
-  100% {
-    transform: translateX(-1.6px);
-  }
-  50% {
-    transform: translateX(1.6px);
-  }
-}
-@keyframes gb-tear {
-  0% {
-    transform: translateY(-4px) scale(0.6);
-    opacity: 0;
-  }
-  25% {
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(46px) scale(1);
-    opacity: 0;
-  }
-}
-@keyframes gb-hop {
-  0%,
-  100% {
-    transform: translateY(0) rotate(-4deg);
-  }
-  25% {
-    transform: translateY(-9px) rotate(0deg);
-  }
-  50% {
-    transform: translateY(0) rotate(4deg);
-  }
-  75% {
-    transform: translateY(-9px) rotate(0deg);
-  }
-}
-
-@keyframes gb-shadow {
-  0%,
-  50%,
-  100% {
-    transform: scaleX(1);
-  }
-  25%,
-  75% {
-    transform: scaleX(0.8);
-  }
+.gb-breathe {
+  animation: gb-breathe 3.4s ease-in-out infinite;
 }
 @keyframes gb-bob {
   0%,
@@ -92,12 +37,68 @@
     transform: translateY(-4px);
   }
 }
-
+@keyframes gb-hop {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-3deg);
+  }
+  25%,
+  75% {
+    transform: translateY(-9px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(0) rotate(3deg);
+  }
+}
+@keyframes gb-run {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(2deg);
+  }
+}
+@keyframes gb-tremble {
+  0%,
+  100% {
+    transform: translateX(-1.4px);
+  }
+  50% {
+    transform: translateX(1.4px);
+  }
+}
+@keyframes gb-sway {
+  0%,
+  100% {
+    transform: rotate(-2.5deg);
+  }
+  50% {
+    transform: rotate(2.5deg);
+  }
+}
+@keyframes gb-breathe {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  50% {
+    transform: scale(1.02, 0.98);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .gb *,
   .gb {
     animation: none !important;
   }
+}
+.mascot-note {
+  display: flex;
+  justify-content: center;
+  padding: 4px 0;
+}
+.mascot-note .gb {
+  height: 110px;
+  width: auto;
 }
 
 /* Backdrop: snow and floating Christmas symbols behind the screens */

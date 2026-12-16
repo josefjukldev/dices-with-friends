@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Segmented, Sheet, Switch } from '../components';
-import { canvasToBlob, drawShare, SHARE_SIZE } from '../share/renderImage';
+import { canvasToBlob, drawShare, loadMascot, SHARE_SIZE } from '../share/renderImage';
 import type { ShareTheme } from '../share/renderImage';
 import { copyPng, downloadBlob, sharePng } from '../../platform/share';
 import { translate, useT } from '../../i18n';
@@ -51,9 +51,11 @@ export function ShareDialog({ game, onClose }: { game: Game; onClose: () => void
         }))
     };
     const canvas = document.createElement('canvas');
-    drawShare(canvas, game, labels, theme);
     let revoked = false;
-    canvasToBlob(canvas).then((b) => {
+    loadMascot().then(async (mascot) => {
+      if (revoked) return;
+      drawShare(canvas, game, labels, theme, mascot);
+      const b = await canvasToBlob(canvas);
       if (revoked) return;
       blobRef.current = b;
       setUrl((old) => {

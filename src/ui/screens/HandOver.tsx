@@ -134,7 +134,7 @@ export function HandOver() {
               );
             })}
         </ol>
-        <MascotFill mood={inFinal ? 'run' : 'wave'} />
+        <MascotFill mood={inFinal ? 'hero' : 'hello'} />
       </main>
       <div className="action-bar single col">
         <div className="action-pair">

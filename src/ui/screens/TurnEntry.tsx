@@ -63,8 +63,20 @@ export function TurnEntry() {
   const inFinal = game.status === 'finalRound';
   const leaderScore = Math.max(...Object.values(game.scores));
   const timeUp = rem !== null && rem <= 0;
-  const mood: Mood =
-    turn.hotDicePending || timeUp ? 'run' : total >= CELEBRATION_SCORE ? 'dance' : total > 0 ? (bank.canBank ? 'cheer' : 'happy') : 'think';
+  // the gingerbread reacts to the turn: wondering at the start, a tip while it cannot bank yet, cheering as it grows
+  const mood: Mood = timeUp
+    ? 'shocked'
+    : turn.hotDicePending
+      ? 'jump'
+      : total >= CELEBRATION_SCORE
+        ? 'celebrate'
+        : total > 0
+          ? bank.canBank
+            ? 'thumbsup'
+            : 'wise'
+          : inFinal
+            ? 'hope'
+            : 'wonder';
 
   const add = async (s: Parameters<typeof addStep>[0]) => {
     const ok = await addStep(s);
