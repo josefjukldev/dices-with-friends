@@ -27,6 +27,7 @@ async function expectFits(page: Page, label: string) {
     const clipped = [...document.querySelectorAll<HTMLElement>('.screen *')]
       .filter((e) => {
         const o = getComputedStyle(e).overflowY;
+        if (e.classList.contains('sr-only')) return false; // visually hidden on purpose
         return (o === 'hidden' || o === 'clip') && e.scrollHeight > e.clientHeight + 1 && e.clientHeight > 0;
       })
       .map((e) => e.className || e.tagName)
@@ -55,9 +56,9 @@ for (const vp of VIEWPORTS) {
   test(`no scrolling needed: ${vp.name} ${vp.width}x${vp.height}`, async ({ page }) => {
     await page.setViewportSize({ width: vp.width, height: vp.height });
     await fresh(page);
-    await expect(page.getByRole('button', { name: 'New game' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /New game|Start your first game/ })).toBeVisible();
     await expectFits(page, 'home (empty)');
-    await page.getByRole('button', { name: 'New game' }).click();
+    await page.getByRole('button', { name: /New game|Start your first game/ }).click();
     await page.getByRole('textbox', { name: 'Player 1 name' }).fill('Ann');
     await page.getByRole('textbox', { name: 'Player 2 name' }).fill('Bob');
     await page.getByRole('button', { name: 'Add player' }).click();

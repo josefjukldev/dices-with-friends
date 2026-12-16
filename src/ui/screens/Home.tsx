@@ -15,18 +15,24 @@ export function Home() {
   const game = useGame((s) => s.game);
   const forget = useGame((s) => s.forget);
   const [all, setAll] = useState<Game[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const recent = showAll ? all : all.slice(0, 3);
   const [confirmNew, setConfirmNew] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
 
   useEffect(() => {
-    listArchive().then(setAll);
+    listArchive().then((games) => {
+      setAll(games);
+      setLoaded(true);
+    });
   }, [game]);
 
   const finished = game?.status === 'finishedPending';
   const resume = () => navigate(finished ? 'final' : game?.activeTurn?.started ? 'turn' : 'handover');
   const startNew = () => (game ? setConfirmNew(true) : navigate('new'));
+  // first visit: nothing played yet, so explain the app in three lines and lead with the first game
+  const firstRun = loaded && !game && all.length === 0;
 
   return (
     <div className="screen">
@@ -66,42 +72,54 @@ export function Home() {
             </button>
           </section>
         )}
-        <button type="button" className="btn btn-outline big-btn" onClick={startNew}>
-          ＋ {t('home.newGame')}
+        {firstRun && (
+          <section className="card first-run" aria-labelledby="first-run-title">
+            <h2 id="first-run-title">{t('home.firstTitle')}</h2>
+            <ul>
+              <li>{t('home.first1')}</li>
+              <li>{t('home.first2')}</li>
+              <li>{t('home.first3')}</li>
+            </ul>
+          </section>
+        )}
+        <button type="button" className={'btn big-btn ' + (firstRun ? 'btn-primary' : 'btn-outline')} onClick={startNew}>
+          ＋ {firstRun ? t('home.firstGame') : t('home.newGame')}
         </button>
-        <section>
-          <div className="row between">
-            <h2 className="eyebrow">{t('home.recent')}</h2>
-            {all.length > 3 && (
-              <button type="button" className="link-btn" aria-expanded={showAll} onClick={() => setShowAll((v) => !v)}>
-                {showAll ? t('home.showLess') : t('home.showAll', { n: all.length })}
-              </button>
-            )}
-          </div>
-          {recent.length === 0 && <p className="muted hide-mid">{t('archive.empty')}</p>}
-          <div className="list recent">
-            {recent.map((g) => {
-              const w = g.players.find((p) => p.playerId === g.result?.winnerIds[0]);
-              return (
-                <a key={g.id} href={`#/game/${g.id}`} className="card row gap link-card">
-                  {w && <PlayerBadge name={w.name} seat={w.seat} colour={w.colour} size={40} />}
-                  <span className="grow col">
-                    <strong>{g.name}</strong>
-                    <small className="muted">
-                      {f.date(g.createdAt)} · {t('home.nPlayers', { n: g.players.length })}
-                    </small>
-                  </span>
-                  {w && (
-                    <span className="col right">
-                      <small className="muted">{t('home.winner')}</small>
-                      <strong>{w.name}</strong>
+        {!firstRun && (
+          <section>
+            <div className="row between">
+              <h2 className="eyebrow">{t('home.recent')}</h2>
+              {all.length > 3 && (
+                <button type="button" className="link-btn" aria-expanded={showAll} onClick={() => setShowAll((v) => !v)}>
+                  {showAll ? t('home.showLess') : t('home.showAll', { n: all.length })}
+                </button>
+              )}
+            </div>
+            {recent.length === 0 && <p className="muted hide-mid">{t('archive.empty')}</p>}
+            <div className="list recent">
+              {recent.map((g) => {
+                const w = g.players.find((p) => p.playerId === g.result?.winnerIds[0]);
+                return (
+                  <a key={g.id} href={`#/game/${g.id}`} className="card row gap link-card">
+                    {w && <PlayerBadge name={w.name} seat={w.seat} colour={w.colour} size={40} />}
+                    <span className="grow col">
+                      <strong>{g.name}</strong>
+                      <small className="muted">
+                        {f.date(g.createdAt)} · {t('home.nPlayers', { n: g.players.length })}
+                      </small>
                     </span>
-                  )}
-                </a>
-              );
-            })}
-          </div>
-        </section>
+                    {w && (
+                      <span className="col right">
+                        <small className="muted">{t('home.winner')}</small>
+                        <strong>{w.name}</strong>
+                      </span>
+                    )}
+                  </a>
+                );
+              })}
+            </div>
+          </section>
+        )}
         <DiceHero />
       </main>
       <BottomNav active="home" />

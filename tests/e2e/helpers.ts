@@ -25,8 +25,10 @@ export async function fresh(page: Page, lang: 'en' | 'cs' = 'en') {
 }
 
 export async function startGame(page: Page, names: string[], opts: { target?: number; minutes?: number } = {}) {
-  await page.getByRole('button', { name: /New game|Nová hra/ }).click();
+  await page.getByRole('button', { name: /New game|Nová hra|Start your first game|Začít první hru/ }).click();
   const inputs = page.getByRole('textbox', { name: /Player \d name|Jméno hráče \d/ });
+  // the New game screen loads on first use: wait for it before counting the rows
+  await expect(inputs.first()).toBeVisible();
   for (let i = 0; i < names.length; i++) {
     if ((await inputs.count()) <= i) await page.getByRole('button', { name: /Add player|Přidat hráče/ }).click();
     await inputs.nth(i).fill(names[i]);
@@ -53,8 +55,16 @@ export async function bankTurn(page: Page, picks: string[]) {
   await startTurn(page);
   await quick(page);
   for (const p of picks) await page.getByRole('button', { name: new RegExp(`^${p.replace(/[+×]/g, (c) => '\\' + c)} \\+`) }).click();
+  await bank(page);
+}
+
+/** Taps Bank. A normal bank goes straight to the hand-over; a bank that ends the game asks to confirm first. */
+export async function bank(page: Page) {
   await page.getByRole('button', { name: /^BANK/ }).click();
-  await page.getByRole('button', { name: /Confirm & pass/ }).click();
+  const confirm = page.getByRole('button', { name: /Confirm & pass|Potvrdit/ });
+  const next = page.getByRole('button', { name: /Start turn|Začít kolo/ });
+  await expect(confirm.or(next)).toBeVisible();
+  if (await confirm.isVisible()) await confirm.click();
 }
 
 export async function newDevice(browser: Browser) {
@@ -67,7 +77,7 @@ export async function newDevice(browser: Browser) {
 /** Plays and archives a 2-player game on `page`; leaves it on the game detail with the send prompt. */
 export async function archiveGame(page: Page, opts: { place?: string } = {}) {
   await page.evaluate(() => (location.hash = '#/'));
-  await page.getByRole('button', { name: 'New game' }).click();
+  await page.getByRole('button', { name: /New game|Start your first game/ }).click();
   await page.getByRole('textbox', { name: 'Player 1 name' }).fill('Ann');
   await page.getByRole('textbox', { name: 'Player 2 name' }).fill('Bob');
   await page.getByRole('button', { name: 'Next' }).click();
@@ -82,8 +92,7 @@ export async function archiveGame(page: Page, opts: { place?: string } = {}) {
   await quick(page);
   await page.getByRole('button', { name: /^3×1 \+/ }).click();
   await page.getByRole('button', { name: /^1 \+/ }).click();
-  await page.getByRole('button', { name: /^BANK/ }).click();
-  await page.getByRole('button', { name: /Confirm & pass/ }).click();
+  await bank(page);
   await bankTurn(page, ['3×4', '1']);
   await page.getByRole('button', { name: 'Archive game' }).click();
   await expect(page.getByText(/wins by/)).toBeVisible();

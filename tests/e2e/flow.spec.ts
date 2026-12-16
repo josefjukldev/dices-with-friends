@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { bankTurn, fresh, quick, startGame, startTurn } from './helpers';
+import { bank, bankTurn, fresh, quick, startGame, startTurn } from './helpers';
 
 test('happy path: target game, final round, archive, reload, review', async ({ page }) => {
   await fresh(page);
@@ -17,8 +17,7 @@ test('happy path: target game, final round, archive, reload, review', async ({ p
   await expect(page.getByRole('button', { name: /^BANK/ })).toBeEnabled();
   await page.screenshot({ path: 'shots/03-turn-allowed.png' });
   await page.getByRole('button', { name: /^BANK/ }).click();
-  await page.screenshot({ path: 'shots/04-confirm.png' });
-  await page.getByRole('button', { name: /Confirm & pass/ }).click();
+  await page.screenshot({ path: 'shots/04-after-bank.png' });
 
   // final round banner for Bob
   await expect(page.getByText(/Final round – beat 1.100/)).toBeVisible();
@@ -62,14 +61,13 @@ test('forget removes the game for good', async ({ page }) => {
   await quick(page);
   await page.getByRole('button', { name: /^3×4/ }).click();
   await page.getByRole('button', { name: /^1\s*\+100/ }).click();
-  await page.getByRole('button', { name: /^BANK/ }).click();
-  await page.getByRole('button', { name: /Confirm & pass/ }).click();
+  await bank(page);
   await page.getByRole('link', { name: 'Scoreboard' }).click();
   await page.getByRole('button', { name: 'End game now' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'End game now' }).click();
   await page.getByRole('button', { name: 'Forget game' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Forget game' }).click();
-  await expect(page.getByRole('button', { name: 'New game' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /New game|Start your first game/ })).toBeVisible();
   await page.reload();
   await page.getByRole('link', { name: 'Archive' }).click();
   await expect(page.getByText(/No archived games yet/)).toBeVisible();
@@ -88,8 +86,7 @@ test('bust, undo last turn and scoreboard edit', async ({ page }) => {
   // bank 500 for Ann, then edit it to 700
   await page.getByRole('button', { name: /^3×4/ }).click();
   await page.getByRole('button', { name: /^1\s*\+100/ }).click();
-  await page.getByRole('button', { name: /^BANK/ }).click();
-  await page.getByRole('button', { name: /Confirm & pass/ }).click();
+  await bank(page);
   await page.getByRole('link', { name: 'Scoreboard' }).click();
   await page.getByRole('button', { name: 'History' }).click();
   await page.getByRole('button', { name: /Edit Ann/ }).click();
@@ -120,18 +117,38 @@ test('offline after first load: a full game can be created', async ({ page, cont
   await page.waitForTimeout(1500); // let the service worker precache
   await context.setOffline(true);
   await page.reload();
-  await expect(page.getByRole('button', { name: 'New game' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /New game|Start your first game/ })).toBeVisible();
   await startGame(page, ['Ann', 'Bob']);
   await expect(page.getByText('Ann').first()).toBeVisible();
 });
 
 test('language switch keeps data and translates', async ({ page }) => {
   await fresh(page, 'cs');
-  await expect(page.getByRole('button', { name: /Nová hra/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Začít první hru/ })).toBeVisible();
   await startGame(page, ['Ann', 'Bob']);
   await page.screenshot({ path: 'shots/09-cs-handover.png' });
   await startTurn(page);
   await quick(page);
   await expect(page.getByRole('button', { name: /^PROPADLO/ })).toBeVisible();
   await page.screenshot({ path: 'shots/10-cs-turn.png' });
+});
+
+test('a normal bank goes straight to the hand-over, with Undo for a few seconds', async ({ page }) => {
+  await fresh(page);
+  await startGame(page, ['Ann', 'Bob']);
+  await startTurn(page);
+  await quick(page);
+  await page.getByRole('button', { name: /^3×4/ }).click();
+  await page.getByRole('button', { name: /^1\s*\+100/ }).click();
+  await page.getByRole('button', { name: /^BANK/ }).click();
+  // three taps: Start turn, pick(s), Bank; no confirm screen
+  await expect(page.getByRole('button', { name: 'Start turn' })).toBeVisible();
+  await expect(page.getByText('Ann banked +500')).toBeVisible();
+  await page.getByRole('button', { name: /^↶ Undo$/ }).click();
+  await expect(page.locator('.turn-total')).toHaveText('500');
+  // after the window closes the Undo button goes away (Undo last turn stays)
+  await page.getByRole('button', { name: /^BANK/ }).click();
+  await expect(page.getByRole('button', { name: /^↶ Undo$/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^↶ Undo$/ })).toBeHidden({ timeout: 9000 });
+  await expect(page.getByRole('button', { name: 'Undo last turn' })).toBeVisible();
 });

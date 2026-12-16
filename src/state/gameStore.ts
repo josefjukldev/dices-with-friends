@@ -3,7 +3,7 @@ import { applyTurn, currentPlayer, endNow, isFinished, replay } from '../engine/
 import type { TurnResult } from '../engine/game';
 import { addStep, forceHotDice, initTurn, turnTotal, undoTurn } from '../engine/turn';
 import type { Counts, EndCondition, RuleSet, Step, StepSource } from '../engine/types';
-import { baseCoreOf, coreOf, rebuildTurn, remainingMs, resultOf, turnFromOutcome, withCore } from './gameModel';
+import { bankEndsGame, baseCoreOf, coreOf, rebuildTurn, remainingMs, resultOf, turnFromOutcome, withCore } from './gameModel';
 import * as repo from '../storage/repo';
 import type { Game, Turn } from '../storage/types';
 import { generateReview } from '../review';
@@ -37,15 +37,22 @@ interface GameStore {
   error?: StoreError;
   game?: Game;
   turns: Turn[];
+  /** Set right after a bank that skipped the confirm screen: the hand-over offers Undo until `until`. */
+  undoBank?: { turnId: string; until: number };
   init: () => Promise<void>;
   clearError: () => void;
-  createGame: (input: NewGameInput) => Promise<void>;
+  /** Returns false when storage failed; the error banner then explains it. */
+  createGame: (input: NewGameInput) => Promise<boolean>;
+  /** Same players (start rotated by one), rules and end condition as the finished game. */
+  rematchInput: () => NewGameInput | undefined;
   attachLocation: (gameId: string, location: NonNullable<Game['location']>) => Promise<void>;
   startTurn: () => Promise<void>;
   addStep: (s: StepInput) => Promise<boolean>;
   undoStep: () => Promise<void>;
   hotDice: () => Promise<void>;
   recordTurn: (kind: TurnResult) => Promise<'next' | 'final'>;
+  /** Banks straight away (no confirm screen) and opens the undo window. */
+  quickBank: () => Promise<'next' | 'final' | 'confirm'>;
   undoLastTurn: () => Promise<void>;
   editTurn: (turnId: string, result: 'banked' | 'bust', total: number) => Promise<void>;
   pauseTimer: () => Promise<void>;
@@ -57,6 +64,8 @@ interface GameStore {
 }
 
 const uuid = () => crypto.randomUUID();
+/** How long the hand-over offers Undo after a bank. */
+export const UNDO_BANK_MS = 6000;
 
 /** Actions read-modify-write the game, so they must never overlap (fast double taps). */
 let queue: Promise<unknown> = Promise.resolve();
@@ -78,7 +87,10 @@ const SERIAL_ACTIONS = [
   'pauseTimer',
   'resumeTimer',
   'endGameNow',
-  'attachLocation'
+  'attachLocation',
+  'createGame',
+  'archive',
+  'forget'
 ] as const;
 
 export const useGame = create<GameStore>((set, get) => {
@@ -163,13 +175,34 @@ export const useGame = create<GameStore>((set, get) => {
       };
       game.activeTurn = freshActive(game);
       const old = get().game;
-      if (old && old.status !== 'archived') await repo.forgetGame(old.id);
-      await repo.saveGame(game);
-      for (const p of players) await repo.upsertPlayer({ id: p.playerId, name: p.name, colour: p.colour, lastUsedAt: now });
-      await useSettings
-        .getState()
-        .update({ lastEndCondition: input.end, lastPlayerIds: players.map((p) => p.playerId), defaultPresetId: input.rules.id });
+      try {
+        if (old && old.status !== 'archived') await repo.forgetGame(old.id);
+        await repo.saveGame(game);
+        for (const p of players) await repo.upsertPlayer({ id: p.playerId, name: p.name, colour: p.colour, lastUsedAt: now });
+        await useSettings
+          .getState()
+          .update({ lastEndCondition: input.end, lastPlayerIds: players.map((p) => p.playerId), defaultPresetId: input.rules.id });
+      } catch (e) {
+        set({ error: { message: e instanceof Error ? e.message : 'storage', retry: async () => void (await get().createGame(input)) } });
+        return false;
+      }
       set({ game, turns: [], error: undefined });
+      return true;
+    },
+
+    rematchInput: () => {
+      const g = get().game;
+      if (!g) return undefined;
+      const seats = [...g.players].sort((a, b) => a.seat - b.seat);
+      const rotated = [...seats.slice(1), ...seats.slice(0, 1)];
+      const m = /^(.*) \((\d+)\)$/.exec(g.name);
+      return {
+        name: m ? `${m[1]} (${Number(m[2]) + 1})` : `${g.name} (2)`,
+        players: rotated.map((p) => ({ name: p.name, colour: p.colour })),
+        rules: g.rules,
+        end: g.endCondition,
+        placeLabel: g.placeLabel
+      };
     },
 
     attachLocation: async (gameId, location) => {
@@ -180,6 +213,7 @@ export const useGame = create<GameStore>((set, get) => {
 
     startTurn: async () => {
       const g = get().game;
+      set({ undoBank: undefined });
       if (!g?.activeTurn || g.activeTurn.started) return;
       await commit({ ...g, activeTurn: { ...g.activeTurn, started: true, startedAt: Date.now() } });
     },
@@ -240,12 +274,26 @@ export const useGame = create<GameStore>((set, get) => {
       return ok && isFinished(res.core) ? 'final' : 'next';
     },
 
+    quickBank: async () => {
+      const g = get().game;
+      if (!g?.activeTurn) return 'next';
+      const rem = remainingMs(g, Date.now());
+      // a bank that ends the game, or one after the time ran out, keeps its confirm screen
+      if ((rem !== null && rem <= 0) || bankEndsGame(g, turnTotal(g.activeTurn.turn))) return 'confirm';
+      const before = get().turns.length;
+      const r = await actions.recordTurn('banked');
+      const turns = get().turns;
+      if (turns.length > before) set({ undoBank: { turnId: turns[turns.length - 1].id, until: Date.now() + UNDO_BANK_MS } });
+      return r;
+    },
+
     undoLastTurn: async () => {
       const g = get().game;
       const turns = get().turns;
       if (!g || turns.length === 0 || g.status === 'archived') return;
       const last = turns[turns.length - 1];
       const rest = turns.slice(0, -1);
+      set({ undoBank: undefined });
       const { core } = replay(
         baseCoreOf(g),
         rest.map((t) => ({
@@ -365,8 +413,12 @@ export const useGame = create<GameStore>((set, get) => {
     forget: async () => {
       const g = get().game;
       if (!g) return;
-      await repo.forgetGame(g.id);
-      set({ game: undefined, turns: [] });
+      try {
+        await repo.forgetGame(g.id);
+        set({ game: undefined, turns: [], error: undefined });
+      } catch (e) {
+        set({ error: { message: e instanceof Error ? e.message : 'storage', retry: () => get().forget() } });
+      }
     }
   };
   for (const name of SERIAL_ACTIONS) {

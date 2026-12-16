@@ -3,8 +3,8 @@ export const setHaptics = (on: boolean) => {
   enabled = on;
 };
 
-type Kind = 'tick' | 'bust' | 'bank';
-const PATTERNS: Record<Kind, number | number[]> = { tick: 12, bust: [60, 40, 60], bank: [20, 30, 40] };
+type Kind = 'tick' | 'bust' | 'bank' | 'alarm';
+const PATTERNS: Record<Kind, number | number[]> = { tick: 12, bust: [60, 40, 60], bank: [20, 30, 40], alarm: [300, 120, 300, 120, 500] };
 
 export function haptic(kind: Kind): void {
   if (!enabled || typeof navigator === 'undefined' || !('vibrate' in navigator)) return;

@@ -369,7 +369,7 @@ a {
   font-size: 13px;
 }
 small {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
 }
 .primary {
@@ -584,7 +584,7 @@ small {
   border-radius: 8px;
   border: 1px solid currentColor;
   background: transparent;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 800;
 }
 
@@ -610,7 +610,7 @@ small {
   border-radius: 12px;
 }
 .chip-sm {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 999px;
@@ -864,7 +864,7 @@ input[aria-invalid='true'] {
   gap: 2px;
   text-decoration: none;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
 }
 .bottom-nav a.on {
@@ -1048,11 +1048,96 @@ input[aria-invalid='true'] {
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 12px;
-  padding: 12px 0;
+  gap: 8px;
+  padding: 8px 0;
+}
+/* the next player's icon shrinks on short screens so everyone's standings fit below */
+.handover > .badge {
+  width: clamp(56px, 11dvh, 96px);
+  height: clamp(56px, 11dvh, 96px);
+}
+.handover .score-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 4px 10px;
 }
 .last-turn {
   align-items: center;
+}
+/* Undo right after a bank: a draining line shows how long it stays */
+.undo-bank {
+  position: relative;
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  overflow: hidden;
+}
+.undo-bank::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 100%;
+  background: var(--primary);
+  transform-origin: left;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .undo-bank::after {
+    animation: undo-drain var(--undo-ms, 6000ms) linear forwards;
+  }
+}
+@keyframes undo-drain {
+  to {
+    transform: scaleX(0);
+  }
+}
+/* everyone's standings on the hand-over (phones; wide screens show the side board instead) */
+.mini-board {
+  list-style: none;
+  margin: 0 auto;
+  padding: 0;
+  width: 100%;
+  max-width: 420px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 4px 12px;
+}
+.mini-board li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 3px 8px;
+  border-radius: 10px;
+  font-size: 14px;
+}
+.mini-board li.current {
+  background: color-mix(in srgb, var(--primary) 18%, transparent);
+  font-weight: 800;
+}
+.mini-board .mb-rank {
+  width: 1.2em;
+  color: var(--muted);
+  font-weight: 700;
+}
+.mini-board .mb-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mini-board .badge,
+.mini-board svg {
+  flex: none;
+}
+@media (min-width: 900px) {
+  .has-side .mini-board {
+    display: none;
+  }
 }
 .huge-num {
   font-size: 72px;
@@ -1291,7 +1376,7 @@ input[aria-invalid='true'] {
   align-items: center;
 }
 .dice-used > span {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--muted);
   padding-right: 4px;
@@ -1322,7 +1407,7 @@ input[aria-invalid='true'] {
   flex: 1 1 auto;
   min-height: 0;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   grid-auto-rows: minmax(var(--key), 1fr);
   gap: 6px;
   align-content: start;
@@ -1335,7 +1420,7 @@ input[aria-invalid='true'] {
   font-size: clamp(14px, 2.4dvh, 17px);
 }
 .picks4 .pick small {
-  font-size: 11px;
+  font-size: 13px;
 }
 .hot-pill {
   padding: 4px 10px;
@@ -1352,11 +1437,21 @@ input[aria-invalid='true'] {
   line-height: 1.1;
 }
 .bank-btn small {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
 }
 .action-bar.two {
   grid-template-columns: 1fr 1.8fr;
+}
+/* Bust and Bank are the two most different outcomes: keep a clear gap between them */
+.turn .action-bar.two {
+  column-gap: 16px;
+}
+.bank-btn .bank-to {
+  font-weight: 800;
+}
+[tabindex='-1']:focus {
+  outline: none;
 }
 
 /* short screens: iPhone Chrome with its toolbars leaves roughly 520-700 px */
@@ -1370,11 +1465,6 @@ input[aria-invalid='true'] {
   .handover {
     gap: 6px;
     padding: 4px 0;
-  }
-  .handover .badge {
-    width: 72px !important;
-    height: 72px !important;
-    font-size: 34px !important;
   }
   .huge {
     font-size: 36px;
@@ -1463,11 +1553,15 @@ section > .eyebrow,
   .app-head h1 {
     font-size: 20px;
   }
+  /* the shortest phones keep 12 px labels so the keypad still fits without scrolling */
   .eyebrow {
-    font-size: 11px;
+    font-size: 12px;
   }
   .small,
-  .muted.small {
+  .muted.small,
+  small,
+  .dice-used > span,
+  .bank-btn small {
     font-size: 12px;
   }
   .switch-text small {
@@ -1484,8 +1578,7 @@ section > .eyebrow,
 }
 .mode-row {
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 8px;
+  grid-template-columns: 1fr;
   align-items: center;
 }
 .undo-btn {
@@ -1579,11 +1672,6 @@ section > .eyebrow,
   .handover {
     gap: 6px;
     padding: 2px 0;
-  }
-  .handover .badge {
-    width: 76px !important;
-    height: 76px !important;
-    font-size: 36px !important;
   }
   .huge {
     font-size: 38px;
@@ -2272,11 +2360,55 @@ section > .eyebrow,
 .mode-row .seg button {
   white-space: nowrap;
   padding: 0 4px;
-  font-size: 13px;
+  font-size: 14px;
   min-width: 0;
 }
-.mode-row .undo-btn {
-  padding: 0 10px;
+.steps-row .undo-btn {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+}
+/* dice drawn as pips on quick picks and the By dice faces */
+.die {
+  display: block;
+  flex: none;
+}
+.die-body {
+  fill: #fffdf7;
+  stroke: rgba(0, 0, 0, 0.35);
+  stroke-width: 1;
+}
+.die-pip {
+  fill: #1d1d1f;
+}
+.die-1 .die-pip {
+  fill: #c8102e;
+}
+.dice-row {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+  margin-bottom: 4px;
+}
+/* sized so four dice still fit a quarter of a 360 px screen */
+.dice-row .die {
+  width: clamp(18px, 2.9dvh, 23px);
+  height: auto;
+  aspect-ratio: 1;
+}
+.dice-row.n4 {
+  gap: 1px;
+}
+.dice-row.n4 .die {
+  width: 17px;
+}
+/* the round and target line in the turn bar stays on one line next to the score */
+.turn-bar .who small {
+  font-size: 12px;
+  white-space: nowrap;
+}
+.pick:disabled .die {
+  opacity: 0.6;
 }
 .new-crew {
   width: 100%;
@@ -2305,4 +2437,30 @@ section > .eyebrow,
   .mfill.dice .dice-hero {
     display: none;
   }
+}
+/* the shortest phones: the Undo row next to the steps stays compact so the keypad fits */
+@media (max-height: 600px) {
+  .steps-row {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+  .steps-row .undo-btn {
+    min-height: 40px;
+  }
+  .keypad4 {
+    gap: 4px;
+  }
+}
+/* first visit on Home */
+.first-run h2 {
+  margin: 0 0 6px;
+  font-size: 20px;
+  line-height: 1.2;
+}
+.first-run ul {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+  font-size: 15px;
 }

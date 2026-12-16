@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { PlayerBadge } from '../components';
 import { StarLights } from '../xmas';
 import { MascotFill } from '../xmas/Mascot';
@@ -16,6 +16,17 @@ export function HandOver() {
   const turns = useGame((s) => s.turns);
   const startTurn = useGame((s) => s.startTurn);
   const undoLast = useGame((s) => s.undoLastTurn);
+  const undoBank = useGame((s) => s.undoBank);
+  const [now, setNow] = useState(() => Date.now());
+  const undoOpen = !!undoBank && undoBank.until > now && turns[turns.length - 1]?.id === undoBank.turnId;
+  // close the undo window when its time is up
+  useEffect(() => {
+    if (!undoBank) return;
+    const ms = undoBank.until - Date.now();
+    if (ms <= 0) return;
+    const id = setTimeout(() => setNow(Date.now()), ms + 20);
+    return () => clearTimeout(id);
+  }, [undoBank]);
 
   useEffect(() => {
     if (!game) navigate('', true);
@@ -50,7 +61,7 @@ export function HandOver() {
         {last && lastP && (
           <div className="card row gap last-turn">
             <PlayerBadge name={lastP.name} seat={lastP.seat} colour={lastP.colour} size={36} />
-            <span className="col">
+            <span className="col grow">
               <strong>
                 {last.result === 'banked'
                   ? t('hand.banked', { name: lastP.name, n: f.n(last.turnTotal) })
@@ -62,6 +73,19 @@ export function HandOver() {
                 {f.n(last.scoreBefore)} → {f.n(last.scoreAfter)}
               </small>
             </span>
+            {undoOpen && (
+              <button
+                type="button"
+                className="btn btn-outline undo-bank"
+                style={{ '--undo-ms': `${Math.max(0, undoBank!.until - now)}ms` } as React.CSSProperties}
+                onClick={async () => {
+                  await undoLast();
+                  navigate('turn');
+                }}
+              >
+                ↶ {t('hand.undoBank')}
+              </button>
+            )}
           </div>
         )}
         {inFinal && (
@@ -71,13 +95,31 @@ export function HandOver() {
         )}
         <div className="handover">
           <span className="eyebrow">{t('hand.next')}</span>
-          <PlayerBadge name={p.name} seat={p.seat} colour={p.colour} size={112} />
+          <PlayerBadge name={p.name} seat={p.seat} colour={p.colour} size={96} />
           <h1 className="huge">{p.name}</h1>
-          <strong className="big">{f.n(score)}</strong>
-          {left !== null && <span className="muted">{t('hand.toGo', { n: f.n(left) })}</span>}
+          <span className="score-line">
+            <strong className="big">{f.n(score)}</strong>
+            {left !== null && <span className="muted">{t('hand.toGo', { n: f.n(left) })}</span>}
+          </span>
           <Timer game={game} />
           <span className="pill">{lead}</span>
         </div>
+        <ol className="mini-board" aria-label={t('board.title')}>
+          {[...game.players]
+            .map((x) => ({ x, sc: game.scores[x.playerId] ?? 0 }))
+            .sort((a, b) => b.sc - a.sc)
+            .map(({ x, sc }, _i, all) => {
+              const rank = all.findIndex((r) => r.sc === sc) + 1;
+              return (
+                <li key={x.playerId} className={x.playerId === p.playerId ? 'current' : undefined}>
+                  <span className="mb-rank">{rank}</span>
+                  <PlayerBadge name={x.name} seat={x.seat} colour={x.colour} size={22} />
+                  <span className="mb-name">{x.name}</span>
+                  <strong className="mb-score">{f.n(sc)}</strong>
+                </li>
+              );
+            })}
+        </ol>
         <MascotFill mood={inFinal ? 'run' : 'wave'} />
       </main>
       <div className="action-bar single col">
