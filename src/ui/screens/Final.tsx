@@ -14,6 +14,8 @@ export function Final() {
   const game = useGame((s) => s.game);
   const archive = useGame((s) => s.archive);
   const forget = useGame((s) => s.forget);
+  const createGame = useGame((s) => s.createGame);
+  const rematchInput = useGame((s) => s.rematchInput);
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -65,22 +67,43 @@ export function Final() {
         <MascotFill mood="dance" />
       </main>
       <div className="action-bar single col">
-        <button
-          type="button"
-          className="btn btn-primary big-btn"
-          disabled={busy}
-          onClick={async () => {
-            setBusy(true);
-            const id = await archive();
-            setBusy(false);
-            if (id) {
+        <div className="grid2">
+          <button
+            type="button"
+            className="btn btn-primary big-btn"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              const id = await archive();
+              setBusy(false);
+              if (id) {
+                void useSync.getState().syncAll(true);
+                navigate(`game/${id}/new`);
+              }
+            }}
+          >
+            {t('final.archive')}
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary big-btn"
+            disabled={busy}
+            onClick={async () => {
+              // the finished game is archived first: starting a new game would otherwise replace it
+              const input = rematchInput();
+              if (!input) return;
+              setBusy(true);
+              const id = await archive();
+              if (!id) return setBusy(false);
               void useSync.getState().syncAll(true);
-              navigate(`game/${id}/new`);
-            }
-          }}
-        >
-          {t('final.archive')}
-        </button>
+              const ok = await createGame(input);
+              setBusy(false);
+              navigate(ok ? 'handover' : `game/${id}`);
+            }}
+          >
+            {t('final.rematch')}
+          </button>
+        </div>
         <div className="grid2">
           <button type="button" className="btn btn-danger" onClick={() => setConfirm(true)}>
             {t('final.forget')}

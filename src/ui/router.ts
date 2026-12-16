@@ -1,17 +1,43 @@
 import { useEffect, useState } from 'react';
 
+export const ROUTES = [
+  'home',
+  'new',
+  'handover',
+  'turn',
+  'confirm',
+  'board',
+  'final',
+  'archive',
+  'game',
+  'groups',
+  'join',
+  'import',
+  'settings',
+  'stats'
+] as const;
+export type RouteName = (typeof ROUTES)[number];
+
 export interface Route {
-  name: string;
+  name: RouteName;
   arg?: string;
   sub?: string;
 }
 
+/** A path the app can navigate to: '' (home), a route name, or a route name with arguments. */
+export type Path = '' | RouteName | `${RouteName}/${string}`;
+
+const isRoute = (s: string | undefined): s is RouteName => !!s && (ROUTES as readonly string[]).includes(s);
+
 export function parseHash(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
-  return { name: parts[0] ?? 'home', arg: parts[1], sub: parts[2] };
+  const name = parts[0] ?? 'home';
+  // an unknown screen name falls back to Home with no arguments
+  if (!isRoute(name)) return { name: 'home' };
+  return { name, arg: parts[1], sub: parts[2] };
 }
 
-export function navigate(path: string, replace = false): void {
+export function navigate(path: Path, replace = false): void {
   const target = '#/' + path.replace(/^\//, '');
   if (replace) history.replaceState(null, '', target);
   else location.hash = target;
@@ -26,4 +52,21 @@ export function useRoute(): Route {
     return () => window.removeEventListener('hashchange', on);
   }, []);
   return route;
+}
+
+export const APP_NAME = 'Dices with Friends';
+
+/**
+ * After a screen change, name the new screen in the page title and move focus to its heading,
+ * so screen readers announce it and keyboard focus is not left on a button that has gone.
+ */
+export function announceScreen(root: HTMLElement | null): void {
+  if (!root) return;
+  const heading = root.querySelector<HTMLElement>('h1, [data-screen-title]');
+  const text = heading?.textContent?.trim();
+  document.title = text ? `${text} · ${APP_NAME}` : APP_NAME;
+  const target = heading ?? root.querySelector<HTMLElement>('.screen');
+  if (!target || target.contains(document.activeElement)) return;
+  if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+  target.focus({ preventScroll: true });
 }

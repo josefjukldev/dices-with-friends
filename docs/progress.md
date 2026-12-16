@@ -138,3 +138,14 @@ Legend: [x] done and covered by an automated test or check, [~] done in the prot
 - Hand-over: no stripe, Scoreboard button next to Start turn, "Needs N to lead" / "N ahead" / "Tied for the lead" (`leadStatus` in `engine/ranking.ts`).
 - Turn: entry modes are Quick picks (default), By dice (pick how many dice, then the value; points come from `scoreSelection`, so rule variants apply), Manual (last). House Straight is now 2,000 (Classic stays 1,500).
 - Tests: unit tests added; e2e updated for the new default mode and the hand-over header.
+
+## Review Wave 1: quick wins (review and plan of 16 Dec 2026)
+- Bank button shows where banking leaves the player: "→ 2,450 · takes the lead", "50 behind Ann", "ties the lead" or "N ahead" (U1).
+- Results screen: "Play again" archives the game, then starts the same players with the next player first, same rules and end condition; the name gets "(2)", "(3)" (F1).
+- Game safety: `createGame`, `archive` and `forget` now run in the one-at-a-time action queue; a storage failure while creating or forgetting shows the error banner with Retry instead of an unhandled error (B3).
+- Accessibility: each new screen sets the page title ("Archive · Dices with Friends") and moves focus to its heading; Turn Entry has a hidden heading "Ann's turn" (A1). Smallest text raised to 13 px (12 px on screens under 600 px tall, so the keypad still fits) (A2). Wider gap between Bust and Bank (A3).
+- Vibration when the countdown reaches zero (FR-402 now complete).
+- Typed routes: `RouteName` union, typed `navigate()`, unknown hashes fall back to Home (B4).
+- First load: screens that are not needed to open the app or play a turn load on first use; Nunito ships only latin and latin-ext. First-load JS 149 KB to 131 KB gzipped (B1, B2). The plan's estimate of under 100 KB was too optimistic: React, React DOM and Dexie alone are about 75 KB.
+- CI now also runs lint, format check, coverage with thresholds (engine and review: lines 100 %, branches 86 % / 82 %), build and a first-load size budget of 140 KB (`npm run size`) (B6, T1).
+- Tests: 150 unit (5 new), 42 browser tests (3 new: projected score, play again, screen title and focus).

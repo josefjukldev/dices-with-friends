@@ -369,7 +369,7 @@ a {
   font-size: 13px;
 }
 small {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
 }
 .primary {
@@ -584,7 +584,7 @@ small {
   border-radius: 8px;
   border: 1px solid currentColor;
   background: transparent;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 800;
 }
 
@@ -610,7 +610,7 @@ small {
   border-radius: 12px;
 }
 .chip-sm {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 999px;
@@ -864,7 +864,7 @@ input[aria-invalid='true'] {
   gap: 2px;
   text-decoration: none;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
 }
 .bottom-nav a.on {
@@ -1291,7 +1291,7 @@ input[aria-invalid='true'] {
   align-items: center;
 }
 .dice-used > span {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--muted);
   padding-right: 4px;
@@ -1335,7 +1335,7 @@ input[aria-invalid='true'] {
   font-size: clamp(14px, 2.4dvh, 17px);
 }
 .picks4 .pick small {
-  font-size: 11px;
+  font-size: 13px;
 }
 .hot-pill {
   padding: 4px 10px;
@@ -1352,11 +1352,21 @@ input[aria-invalid='true'] {
   line-height: 1.1;
 }
 .bank-btn small {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
 }
 .action-bar.two {
   grid-template-columns: 1fr 1.8fr;
+}
+/* Bust and Bank are the two most different outcomes: keep a clear gap between them */
+.turn .action-bar.two {
+  column-gap: 16px;
+}
+.bank-btn .bank-to {
+  font-weight: 800;
+}
+[tabindex='-1']:focus {
+  outline: none;
 }
 
 /* short screens: iPhone Chrome with its toolbars leaves roughly 520-700 px */
@@ -1463,11 +1473,15 @@ section > .eyebrow,
   .app-head h1 {
     font-size: 20px;
   }
+  /* the shortest phones keep 12 px labels so the keypad still fits without scrolling */
   .eyebrow {
-    font-size: 11px;
+    font-size: 12px;
   }
   .small,
-  .muted.small {
+  .muted.small,
+  small,
+  .dice-used > span,
+  .bank-btn small {
     font-size: 12px;
   }
   .switch-text small {

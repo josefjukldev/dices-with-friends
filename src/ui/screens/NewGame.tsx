@@ -126,13 +126,15 @@ export function NewGame() {
     setTouched(true);
     if (!valid || busy) return;
     setBusy(true);
-    await createGame({
+    const ok = await createGame({
       name,
       players: players.map((n, i) => ({ name: n, colour: (PALETTE[icons[i]] ?? paletteFor(i)).colour })),
       rules,
       end,
       placeLabel: saveLoc ? place : undefined
     });
+    setBusy(false);
+    if (!ok) return;
     navigate('handover');
     // location is looked up in the background so a pending permission prompt never blocks the game
     if (saveLoc) {

@@ -27,6 +27,7 @@ async function expectFits(page: Page, label: string) {
     const clipped = [...document.querySelectorAll<HTMLElement>('.screen *')]
       .filter((e) => {
         const o = getComputedStyle(e).overflowY;
+        if (e.classList.contains('sr-only')) return false; // visually hidden on purpose
         return (o === 'hidden' || o === 'clip') && e.scrollHeight > e.clientHeight + 1 && e.clientHeight > 0;
       })
       .map((e) => e.className || e.tagName)

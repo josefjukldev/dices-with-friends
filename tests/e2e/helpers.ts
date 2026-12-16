@@ -27,6 +27,8 @@ export async function fresh(page: Page, lang: 'en' | 'cs' = 'en') {
 export async function startGame(page: Page, names: string[], opts: { target?: number; minutes?: number } = {}) {
   await page.getByRole('button', { name: /New game|Nová hra/ }).click();
   const inputs = page.getByRole('textbox', { name: /Player \d name|Jméno hráče \d/ });
+  // the New game screen loads on first use: wait for it before counting the rows
+  await expect(inputs.first()).toBeVisible();
   for (let i = 0; i < names.length; i++) {
     if ((await inputs.count()) <= i) await page.getByRole('button', { name: /Add player|Přidat hráče/ }).click();
     await inputs.nth(i).fill(names[i]);

@@ -39,7 +39,10 @@ interface GameStore {
   turns: Turn[];
   init: () => Promise<void>;
   clearError: () => void;
-  createGame: (input: NewGameInput) => Promise<void>;
+  /** Returns false when storage failed; the error banner then explains it. */
+  createGame: (input: NewGameInput) => Promise<boolean>;
+  /** Same players (start rotated by one), rules and end condition as the finished game. */
+  rematchInput: () => NewGameInput | undefined;
   attachLocation: (gameId: string, location: NonNullable<Game['location']>) => Promise<void>;
   startTurn: () => Promise<void>;
   addStep: (s: StepInput) => Promise<boolean>;
@@ -78,7 +81,10 @@ const SERIAL_ACTIONS = [
   'pauseTimer',
   'resumeTimer',
   'endGameNow',
-  'attachLocation'
+  'attachLocation',
+  'createGame',
+  'archive',
+  'forget'
 ] as const;
 
 export const useGame = create<GameStore>((set, get) => {
@@ -163,13 +169,34 @@ export const useGame = create<GameStore>((set, get) => {
       };
       game.activeTurn = freshActive(game);
       const old = get().game;
-      if (old && old.status !== 'archived') await repo.forgetGame(old.id);
-      await repo.saveGame(game);
-      for (const p of players) await repo.upsertPlayer({ id: p.playerId, name: p.name, colour: p.colour, lastUsedAt: now });
-      await useSettings
-        .getState()
-        .update({ lastEndCondition: input.end, lastPlayerIds: players.map((p) => p.playerId), defaultPresetId: input.rules.id });
+      try {
+        if (old && old.status !== 'archived') await repo.forgetGame(old.id);
+        await repo.saveGame(game);
+        for (const p of players) await repo.upsertPlayer({ id: p.playerId, name: p.name, colour: p.colour, lastUsedAt: now });
+        await useSettings
+          .getState()
+          .update({ lastEndCondition: input.end, lastPlayerIds: players.map((p) => p.playerId), defaultPresetId: input.rules.id });
+      } catch (e) {
+        set({ error: { message: e instanceof Error ? e.message : 'storage', retry: async () => void (await get().createGame(input)) } });
+        return false;
+      }
       set({ game, turns: [], error: undefined });
+      return true;
+    },
+
+    rematchInput: () => {
+      const g = get().game;
+      if (!g) return undefined;
+      const seats = [...g.players].sort((a, b) => a.seat - b.seat);
+      const rotated = [...seats.slice(1), ...seats.slice(0, 1)];
+      const m = /^(.*) \((\d+)\)$/.exec(g.name);
+      return {
+        name: m ? `${m[1]} (${Number(m[2]) + 1})` : `${g.name} (2)`,
+        players: rotated.map((p) => ({ name: p.name, colour: p.colour })),
+        rules: g.rules,
+        end: g.endCondition,
+        placeLabel: g.placeLabel
+      };
     },
 
     attachLocation: async (gameId, location) => {
@@ -365,8 +392,12 @@ export const useGame = create<GameStore>((set, get) => {
     forget: async () => {
       const g = get().game;
       if (!g) return;
-      await repo.forgetGame(g.id);
-      set({ game: undefined, turns: [] });
+      try {
+        await repo.forgetGame(g.id);
+        set({ game: undefined, turns: [], error: undefined });
+      } catch (e) {
+        set({ error: { message: e instanceof Error ? e.message : 'storage', retry: () => get().forget() } });
+      }
     }
   };
   for (const name of SERIAL_ACTIONS) {

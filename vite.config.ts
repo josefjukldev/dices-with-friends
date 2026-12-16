@@ -28,5 +28,18 @@ export default defineConfig({
       workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'] }
     })
   ],
-  test: { environment: 'node', include: ['tests/**/*.test.ts'] }
+  test: {
+    environment: 'node',
+    include: ['tests/**/*.test.ts'],
+    coverage: {
+      provider: 'v8',
+      include: ['src/engine/**', 'src/review/**'],
+      reporter: ['text-summary', 'text'],
+      // the floor only goes up: raise it when tests are added
+      thresholds: {
+        'src/engine/**': { lines: 100, functions: 98, statements: 95, branches: 86 },
+        'src/review/**': { lines: 100, functions: 100, statements: 97, branches: 82 }
+      }
+    }
+  }
 });

@@ -14,6 +14,7 @@ import { useGame } from '../../state/gameStore';
 import { haptic } from '../../platform/haptics';
 import { useT } from '../../i18n';
 import { useFmt } from '../format';
+import { leadStatus } from '../../engine/ranking';
 import { navigate } from '../router';
 import { useRemaining } from '../hooks';
 import { Timer, currentOf, toTarget } from './shared';
@@ -57,7 +58,7 @@ export function TurnEntry() {
   const bank = bankStatus(turn, game.rules, score);
   const left = toTarget(game, score);
   const inFinal = game.status === 'finalRound';
-  const leader = Math.max(...Object.values(game.scores));
+  const leaderScore = Math.max(...Object.values(game.scores));
   const timeUp = rem !== null && rem <= 0;
   const mood: Mood =
     turn.hotDicePending || timeUp ? 'run' : total >= CELEBRATION_SCORE ? 'dance' : total > 0 ? (bank.canBank ? 'cheer' : 'happy') : 'think';
@@ -89,6 +90,24 @@ export function TurnEntry() {
     : turn.hotDicePending
       ? t('turn.bankHot')
       : '';
+  // where banking now would leave the player: new score and the gap to the best of the others
+  const after = score + total;
+  const others = game.players.filter((x) => x.playerId !== p.playerId);
+  const leader = others.reduce<(typeof others)[number] | undefined>(
+    (a, b) => (!a || (game.scores[b.playerId] ?? 0) > (game.scores[a.playerId] ?? 0) ? b : a),
+    undefined
+  );
+  const now = leadStatus(game.scores, p.playerId);
+  const then = leadStatus({ ...game.scores, [p.playerId]: after }, p.playerId);
+  const standing =
+    then.kind === 'behind'
+      ? t('turn.bankBehind', { n: f.n(then.points), name: leader?.name ?? '' })
+      : then.kind === 'tied'
+        ? t('turn.bankTie')
+        : now.kind === 'ahead'
+          ? t('turn.bankAhead', { n: f.n(then.points) })
+          : t('turn.bankLead');
+  const projection = bank.canBank && total > 0 ? `→ ${f.n(after)} · ${standing}` : '';
   const shown = turn.steps.slice(-3);
   const hidden = turn.steps.length - shown.length;
 
@@ -97,7 +116,8 @@ export function TurnEntry() {
       <header className="turn-bar">
         <PlayerBadge name={p.name} seat={p.seat} colour={p.colour} size={40} />
         <span className="who">
-          <strong>{p.name}</strong>
+          <h1 className="sr-only">{t('turn.title', { name: p.name })}</h1>
+          <strong aria-hidden="true">{p.name}</strong>
           <small>
             {t('turn.round', { n: game.round })}
             {left !== null ? ` · ${t('turn.toTarget', { n: f.n(left) })}` : ''}
@@ -118,7 +138,7 @@ export function TurnEntry() {
 
       {(inFinal || timeUp) && (
         <div className="banner banner-warn" role="status">
-          {timeUp ? t('turn.timeUp') : t('turn.finalBanner', { n: f.n(leader) })}
+          {timeUp ? t('turn.timeUp') : t('turn.finalBanner', { n: f.n(leaderScore) })}
         </div>
       )}
 
@@ -321,7 +341,7 @@ export function TurnEntry() {
         </button>
         <button type="button" className="btn btn-primary bank-btn" disabled={!bank.canBank} onClick={() => navigate('confirm/bank')}>
           <span>{t('turn.bank', { n: f.n(total) })}</span>
-          {reason && <small>{reason}</small>}
+          {reason ? <small>{reason}</small> : projection ? <small className="bank-to">{projection}</small> : null}
         </button>
       </div>
 

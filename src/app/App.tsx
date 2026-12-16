@@ -1,35 +1,38 @@
-import { useEffect, useRef } from 'react';
+import { Suspense, lazy, useEffect, useRef } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { useGame } from '../state/gameStore';
 import { useSettings } from '../state/settingsStore';
 import { exportCurrentGame } from './exportCurrent';
-import { beep } from '../platform/haptics';
+import { beep, haptic } from '../platform/haptics';
 import { keepAwake } from '../platform/wakeLock';
 import { useT } from '../i18n';
-import { navigate, useRoute } from '../ui/router';
+import { APP_NAME, announceScreen, navigate, useRoute } from '../ui/router';
 import { Home } from '../ui/screens/Home';
-import { NewGame } from '../ui/screens/NewGame';
 import { HandOver } from '../ui/screens/HandOver';
 import { TurnEntry } from '../ui/screens/TurnEntry';
 import { Confirm } from '../ui/screens/Confirm';
-import { Board } from '../ui/screens/Board';
-import { Final } from '../ui/screens/Final';
-import { Archive } from '../ui/screens/Archive';
-import { GameDetail } from '../ui/screens/GameDetail';
-import { ImportScreen } from '../ui/screens/ImportScreen';
-import { Groups } from '../ui/screens/Groups';
-import { Join } from '../ui/screens/Join';
 import { useSync } from '../state/syncStore';
 import { SYNC_INTERVAL_MS } from '../sync/config';
-import { Settings } from '../ui/screens/Settings';
-import { Stats } from '../ui/screens/Stats';
 import { LiveBoard } from '../ui/screens/LiveBoard';
 import { Backdrop } from '../ui/xmas/Backdrop';
+
+// Screens that are not needed to open the app or play a turn load on first use (all are cached for offline use).
+const NewGame = lazy(() => import('../ui/screens/NewGame').then((m) => ({ default: m.NewGame })));
+const Board = lazy(() => import('../ui/screens/Board').then((m) => ({ default: m.Board })));
+const Final = lazy(() => import('../ui/screens/Final').then((m) => ({ default: m.Final })));
+const Archive = lazy(() => import('../ui/screens/Archive').then((m) => ({ default: m.Archive })));
+const GameDetail = lazy(() => import('../ui/screens/GameDetail').then((m) => ({ default: m.GameDetail })));
+const ImportScreen = lazy(() => import('../ui/screens/ImportScreen').then((m) => ({ default: m.ImportScreen })));
+const Groups = lazy(() => import('../ui/screens/Groups').then((m) => ({ default: m.Groups })));
+const Join = lazy(() => import('../ui/screens/Join').then((m) => ({ default: m.Join })));
+const Settings = lazy(() => import('../ui/screens/Settings').then((m) => ({ default: m.Settings })));
+const Stats = lazy(() => import('../ui/screens/Stats').then((m) => ({ default: m.Stats })));
 
 export function App() {
   const t = useT();
   const route = useRoute();
   const resumedRef = useRef(false);
+  const mainRef = useRef<HTMLDivElement>(null);
   const ready = useGame((s) => s.ready);
   const game = useGame((s) => s.game);
   const error = useGame((s) => s.error);
@@ -61,6 +64,7 @@ export function App() {
       const ended = await checkTime(Date.now());
       if (ended) {
         beep();
+        haptic('alarm');
         navigate('final');
       }
     }, 1000);
@@ -72,9 +76,30 @@ export function App() {
     void keepAwake(active);
   }, [active]);
   useEffect(() => {
-    document.title = 'Dices with Friends';
     document.documentElement.lang = lang;
+    const id = requestAnimationFrame(() => {
+      const h = mainRef.current?.querySelector('h1')?.textContent?.trim();
+      document.title = h ? `${h} · ${APP_NAME}` : APP_NAME;
+    });
+    return () => cancelAnimationFrame(id);
   }, [lang]);
+
+  // name each new screen and move focus to it (the first screen keeps the browser's own focus)
+  const firstScreenRef = useRef(true);
+  const routeKey = `${route.name}/${route.arg ?? ''}`;
+  useEffect(() => {
+    if (!ready) return;
+    const id = requestAnimationFrame(() => {
+      if (firstScreenRef.current) {
+        firstScreenRef.current = false;
+        const h = mainRef.current?.querySelector('h1')?.textContent?.trim();
+        document.title = h ? `${h} · ${APP_NAME}` : APP_NAME;
+        return;
+      }
+      announceScreen(mainRef.current);
+    });
+    return () => cancelAnimationFrame(id);
+  }, [ready, routeKey]);
 
   // group archive: sync on start, when the app comes back or goes online, and every few minutes while open.
   // Without a group nothing here touches the network.
@@ -138,8 +163,14 @@ export function App() {
     case 'stats':
       screen = <Stats />;
       break;
-    default:
+    case 'home':
       screen = <Home />;
+      break;
+    default: {
+      const unknown: never = route.name;
+      void unknown;
+      screen = <Home />;
+    }
   }
   return (
     <>
@@ -180,9 +211,9 @@ export function App() {
         </div>
       )}
       <div className={'frame' + (withSide ? ' has-side' : '')}>
-        <div className="frame-main">
+        <div className="frame-main" ref={mainRef}>
           {route.name !== 'turn' && <Backdrop />}
-          {screen}
+          <Suspense fallback={<div className="screen" aria-busy="true" />}>{screen}</Suspense>
         </div>
         {withSide && <LiveBoard />}
       </div>
