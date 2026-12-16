@@ -41,6 +41,7 @@ export function ImportScreen({ payload }: { payload?: string }) {
             </a>
           </div>
         )}
+        {state && 'text' in state && <MascotNote mood="gift" size={84} />}
         {state && 'text' in state && (
           <ImportPreview
             text={state.text}

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { MascotNote } from '../xmas/Mascot';
 import { BottomNav, ConfirmDialog, Segmented, Switch } from '../components';
 import { BUILT_IN_PRESETS } from '../../engine/presets';
 import { exportAll, importAll } from '../../storage/backup';
@@ -41,6 +42,7 @@ export function Settings() {
         <h1>{t('nav.settings')}</h1>
       </header>
       <main className="content" tabIndex={0}>
+        <MascotNote mood="calm" size={84} />
         <section>
           <h2 className="eyebrow">{t('set.language')}</h2>
           <div className="card settings-panel">

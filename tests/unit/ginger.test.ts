@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { ICONS } from '../../src/ui/xmas/icons';
 import { POSES } from '../../src/ui/xmas/poses';
 import { SPRITE_RATIO } from '../../src/ui/xmas/spriteRatio';
 
@@ -15,5 +16,9 @@ describe('gingerbread sprites', () => {
   it('keeps every sprite small enough to load on demand', () => {
     for (const f of readdirSync('public/ginger')) expect(statSync(`public/ginger/${f}`).size).toBeLessThan(20 * 1024);
     expect(existsSync('public/ginger/00.webp')).toBe(true);
+  });
+  it('uses the sheet face as the seat 1 player icon', () => {
+    expect(ICONS.gingerbread.image).toMatch(/^data:image\/webp;base64,/);
+    expect(ICONS.gingerbread.image!.length).toBeLessThan(6000);
   });
 });

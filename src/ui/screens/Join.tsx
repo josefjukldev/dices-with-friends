@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { MascotNote } from '../xmas/Mascot';
 import { BackButton } from '../components';
 import { OptionSwitches } from './Groups';
 import { useSync } from '../../state/syncStore';
@@ -45,6 +46,7 @@ export function Join({ arg }: { arg?: string }) {
         )}
         {invite && (
           <>
+            <MascotNote mood="love" />
             <div className="card col">
               <strong className="big">{invite.name || t('join.unnamed')}</strong>
               <p className="muted body-text">{t('join.explain')}</p>

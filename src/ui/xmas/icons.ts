@@ -3,7 +3,7 @@
  * 'c' is the player's colour, 'w' white, 'k' dark ink for small details. The outline is drawn
  * around the union of all parts, so overlapping parts never show seams. Used by the DOM badge and the share canvas.
  */
-import { GINGER_ICON_PARTS } from './gingerIcon';
+import { GINGER_HEAD } from './gingerHead';
 
 export interface IconPart {
   d: string;
@@ -14,12 +14,15 @@ export interface IconDef {
   parts: IconPart[];
   /** Where the player's initial goes. */
   at: [number, number];
+  /** A picture (data URI) that fills the 28x28 icon, instead of the coloured parts. */
+  image?: string;
 }
 
 const circle = (cx: number, cy: number, r: number) => `M${cx + r} ${cy}A${r} ${r} 0 1 1 ${cx - r} ${cy}A${r} ${r} 0 1 1 ${cx + r} ${cy}Z`;
 
 export const ICONS: Record<string, IconDef> = {
-  gingerbread: { key: 'gingerbread', at: [14, 15.1], parts: GINGER_ICON_PARTS },
+  // the gingerbread is the character sheet's own face; its initial sits on an icing badge in the corner
+  gingerbread: { key: 'gingerbread', at: [21.4, 21.4], parts: [], image: GINGER_HEAD },
   star: {
     key: 'star',
     at: [14, 15],

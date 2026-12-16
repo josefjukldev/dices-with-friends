@@ -100,8 +100,8 @@ export function MascotNote({ mood, size = 96 }: { mood: Mood; size?: number }) {
   );
 }
 
-/** The Home hero wears the Santa hat while the Christmas look is on. */
-function useSanta(): boolean {
+/** True while the Christmas look is on: Santa hat on Home, candy cane and snowman moments elsewhere. */
+export function useChristmas(): boolean {
   const theme = useSettings((s) => s.settings.theme);
   return resolveTheme(theme) === 'christmas';
 }
@@ -155,8 +155,8 @@ export function Die({ n, className, style }: { n: number; className?: string; st
 const dieStyle = (r: number, dl: number) => ({ '--r': `${r}deg`, '--dl': `${dl}s` }) as React.CSSProperties;
 
 /** The Home hero: the gingerbread with the six dice of the game, three on each side. */
-export function DiceHero() {
-  const santa = useSanta();
+export function DiceHero({ mood = 'hello' }: { mood?: Mood }) {
+  const christmas = useChristmas();
   return (
     <div className="mfill dice" aria-hidden="true">
       <div className="dice-hero">
@@ -165,7 +165,7 @@ export function DiceHero() {
           <Die n={3} className="die6" style={dieStyle(9, -0.9)} />
           <Die n={1} className="die6" style={dieStyle(-6, -1.8)} />
         </div>
-        <Gingerbread mood={santa ? 'santa' : 'hello'} size={120} />
+        <Gingerbread mood={christmas ? 'santa' : mood} size={120} />
         <div className="dice-col">
           <Die n={4} className="die6" style={dieStyle(12, -0.5)} />
           <Die n={5} className="die6" style={dieStyle(-8, -1.4)} />

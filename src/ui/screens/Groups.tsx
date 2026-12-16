@@ -57,6 +57,7 @@ export function Groups() {
             <div className="banner">{t('groups.empty')}</div>
           </>
         )}
+        {groups.some((g) => g.lastError) && <MascotNote mood="sick" size={84} />}
         <div className="list">
           {groups.map((g) => (
             <section key={g.id} className="card col" aria-label={g.name}>
