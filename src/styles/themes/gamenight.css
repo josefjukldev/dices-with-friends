@@ -72,13 +72,6 @@
   }
 }
 
-/* Christmas decorations (star lights, snow, comet) belong to the Christmas look only */
-:root:not([data-theme='christmas']) .fx-lights,
-:root:not([data-theme='christmas']) .backdrop .flake,
-:root:not([data-theme='christmas']) .backdrop .comet-pass {
-  display: none;
-}
-
 .drift-die {
   opacity: 0.12;
 }

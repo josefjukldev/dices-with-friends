@@ -13,12 +13,15 @@ import { useT } from '../../i18n';
 import { useFmt } from '../format';
 import { navigate } from '../router';
 import { PALETTE, paletteFor } from '../palette';
+import { iconFor } from '../xmas/icons';
+import { useChristmas } from '../xmas/useChristmas';
 import { GingerCrew, MascotFill } from '../xmas/Mascot';
 
 const defaultName = (lang: string) =>
   `Farkle – ${new Intl.DateTimeFormat(lang === 'cs' ? 'cs-CZ' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date())}`;
 
 export function NewGame() {
+  const christmas = useChristmas();
   const t = useT();
   const f = useFmt();
   const settings = useSettings((s) => s.settings);
@@ -232,7 +235,7 @@ export function NewGame() {
                             key={k}
                             type="button"
                             aria-pressed={icons[i] === k}
-                            aria-label={c.icon.key}
+                            aria-label={iconFor(c.icon, christmas).key}
                             onClick={() => pickIcon(i, k)}
                           >
                             <PlayerBadge name={p || '?'} seat={k} colour={c.colour} size={40} />

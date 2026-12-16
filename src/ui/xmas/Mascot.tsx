@@ -1,8 +1,7 @@
 import { POSES } from './poses';
 import type { Pose } from './poses';
 import { SPRITE_RATIO } from './spriteRatio';
-import { useSettings } from '../../state/settingsStore';
-import { resolveTheme } from '../theme';
+import { useChristmas } from './useChristmas';
 
 const RED = '#D8262F';
 
@@ -65,6 +64,9 @@ const MOTION: Record<Mood, Motion> = {
  * the screen text says what happened. The picture fills the height of its box and keeps its own proportions.
  */
 export function Gingerbread({ mood = 'hello', size = 120 }: { mood?: Mood; size?: number }) {
+  // the gingerbread belongs to the Christmas look only; the other looks show no character
+  const christmas = useChristmas();
+  if (!christmas) return null;
   const ratio = SPRITE_RATIO[POSES.indexOf(mood)] ?? 0.7;
   const h = Math.round(size * 1.25);
   return (
@@ -84,6 +86,8 @@ export function Gingerbread({ mood = 'hello', size = 120 }: { mood?: Mood; size?
 
 /** Fills the blank space left on a screen with the mascot; it steps aside when there is little room. */
 export function MascotFill({ mood }: { mood: Mood }) {
+  const christmas = useChristmas();
+  if (!christmas) return null;
   return (
     <div className="mfill" aria-hidden="true">
       <Gingerbread mood={mood} />
@@ -93,17 +97,13 @@ export function MascotFill({ mood }: { mood: Mood }) {
 
 /** A small mascot for an empty state or a notice, inside the flow of the page. */
 export function MascotNote({ mood, size = 96 }: { mood: Mood; size?: number }) {
+  const christmas = useChristmas();
+  if (!christmas) return null;
   return (
     <div className="mascot-note" aria-hidden="true">
       <Gingerbread mood={mood} size={size} />
     </div>
   );
-}
-
-/** True while the Christmas look is on: Santa hat on Home, candy cane and snowman moments elsewhere. */
-export function useChristmas(): boolean {
-  const theme = useSettings((s) => s.settings.theme);
-  return resolveTheme(theme) === 'christmas';
 }
 
 const PIPS: Record<number, [number, number][]> = {
@@ -159,7 +159,7 @@ export function DiceHero({ mood = 'hello' }: { mood?: Mood }) {
   const christmas = useChristmas();
   return (
     <div className="mfill dice" aria-hidden="true">
-      <div className="dice-hero">
+      <div className={'dice-hero' + (christmas ? '' : ' dice-only')}>
         <div className="dice-col">
           <Die n={6} className="die6" style={dieStyle(-14, 0)} />
           <Die n={3} className="die6" style={dieStyle(9, -0.9)} />
@@ -178,6 +178,8 @@ export function DiceHero({ mood = 'hello' }: { mood?: Mood }) {
 
 /** New game, step 1: several gingerbreads side by side, because the game is between two or more people. */
 export function GingerCrew() {
+  const christmas = useChristmas();
+  if (!christmas) return null;
   return (
     <div className="mfill" aria-hidden="true">
       <div className="new-crew">

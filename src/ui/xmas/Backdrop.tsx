@@ -1,4 +1,5 @@
 import { Illustration } from './index';
+import { ShootingStar } from './ShootingStar';
 import { DiceFace } from '../DiceFace';
 import type { Face } from '../../engine/types';
 import { useSettings } from '../../state/settingsStore';
@@ -22,7 +23,7 @@ const SYMBOLS: { name: IllustrationName; x: number; y: number; size: number; del
   { name: 'mistletoe', x: 14, y: 84, size: 66, delay: -1 }
 ];
 
-/** Soft Christmas scenery behind every screen but the turn entry: falling snow, floating symbols and a passing comet. */
+/** Soft Christmas scenery behind every screen but the turn entry: falling snow, floating symbols and a shooting star now and then. */
 // Outside the Christmas look, a few loose dice float instead of the winter symbols.
 const DICE: { face: Face; x: number; y: number; size: number; delay: number }[] = [
   { face: 5, x: 84, y: 50, size: 44, delay: 0 },
@@ -67,9 +68,7 @@ export function Backdrop() {
           <Illustration name={s.name} size={s.size} animated />
         </span>
       ))}
-      <span className="comet-pass">
-        <Illustration name="comet" size={110} />
-      </span>
+      <ShootingStar />
     </div>
   );
 }

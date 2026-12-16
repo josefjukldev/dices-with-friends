@@ -84,3 +84,39 @@ export const ICONS: Record<string, IconDef> = {
     ]
   }
 };
+
+const poly = (pts: string) => 'M' + pts.trim().split(/\s+/).join('L') + 'Z';
+
+/**
+ * The same eight icon keys for every look but Christmas: plain game shapes, no Christmas characters. A player is stored
+ * by colour, so the icon follows the look: the gingerbread in Christmas is a circle everywhere else, and so on.
+ */
+const PLAIN: Record<string, IconDef> = {
+  gingerbread: { key: 'circle', at: [14, 14.4], parts: [{ f: 'c', d: circle(14, 14, 11.5) }] },
+  star: {
+    key: 'star',
+    at: [14, 15],
+    parts: [{ f: 'c', d: poly('14,1.5 17.6,10 26.5,10.7 19.7,16.5 21.9,25.3 14,20.5 6.1,25.3 8.3,16.5 1.5,10.7 10.4,10') }]
+  },
+  tree: { key: 'triangle', at: [14, 17.5], parts: [{ f: 'c', d: poly('14,2.5 26,25 2,25') }] },
+  snowman: { key: 'hexagon', at: [14, 14.4], parts: [{ f: 'c', d: poly('14,1.8 25.2,8 25.2,20 14,26.2 2.8,20 2.8,8') }] },
+  bauble: {
+    key: 'heart',
+    at: [14, 14],
+    parts: [{ f: 'c', d: 'M14 26C2.5 17.5 2.5 6.5 9 4.5C12 3.6 14 6.5 14 7.8C14 6.5 16 3.6 19 4.5C25.5 6.5 25.5 17.5 14 26Z' }]
+  },
+  gift: {
+    key: 'square',
+    at: [14, 14.4],
+    parts: [{ f: 'c', d: 'M6.5 2.5H21.5A4 4 0 0 1 25.5 6.5V21.5A4 4 0 0 1 21.5 25.5H6.5A4 4 0 0 1 2.5 21.5V6.5A4 4 0 0 1 6.5 2.5Z' }]
+  },
+  bell: { key: 'diamond', at: [14, 14.4], parts: [{ f: 'c', d: poly('14,1.5 26.5,14 14,26.5 1.5,14') }] },
+  stocking: {
+    key: 'cross',
+    at: [14, 14.4],
+    parts: [{ f: 'c', d: poly('10,2 18,2 18,10 26,10 26,18 18,18 18,26 10,26 10,18 2,18 2,10 10,10') }]
+  }
+};
+
+/** The icon to draw for a palette icon: the Christmas character in the Christmas look, a plain shape otherwise. */
+export const iconFor = (icon: IconDef, christmas: boolean): IconDef => (christmas ? icon : (PLAIN[icon.key] ?? icon));
