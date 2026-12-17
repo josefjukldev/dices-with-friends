@@ -1,6 +1,8 @@
 import { db } from './db';
-import { parseBackup, SCHEMA_VERSION } from './backup';
+import { isNewerBackup, parseBackup, SCHEMA_VERSION } from './backup';
 import type { Game, Turn } from './types';
+import { selectImportable } from './importCheck';
+import { migrateGame } from './migrate';
 
 /** A shareable bundle is the normal backup file format holding one game (see docs/proposals/shared-archive.md). */
 export interface GameBundle {
@@ -166,7 +168,7 @@ export interface GameSummary {
 
 export interface BundlePreview {
   ok: boolean;
-  error?: 'not-json' | 'bad-format' | 'empty';
+  error?: 'not-json' | 'bad-format' | 'newer-version' | 'empty';
   fresh: GameSummary[];
   existing: number;
   invalid: number;
@@ -217,20 +219,13 @@ async function parse(text: string) {
     return { error: 'not-json' as const };
   }
   const b = parseBackup(json);
-  if (!b) return { error: 'bad-format' as const };
+  if (!b) return { error: (isNewerBackup(json) ? 'newer-version' : 'bad-format') as 'newer-version' | 'bad-format' };
   if (b.games.length === 0) return { error: 'empty' as const };
   const existingIds = new Set((await db.games.toCollection().primaryKeys()) as string[]);
-  const fresh: Game[] = [];
-  let existing = 0;
-  let invalid = 0;
-  for (const g of b.games.slice(0, MAX_GAMES_PER_FILE)) {
-    if (!validGame(g)) invalid++;
-    else if (existingIds.has(g.id)) existing++;
-    else fresh.push(g);
-  }
-  invalid += Math.max(0, b.games.length - MAX_GAMES_PER_FILE);
+  const existingTurnIds = new Set((await db.turns.toCollection().primaryKeys()) as string[]);
+  const pick = selectImportable(b.games, b.turns, validGame, existingIds, existingTurnIds, MAX_GAMES_PER_FILE);
   const exportedBy = typeof (b as unknown as GameBundle).exportedBy === 'string' ? (b as unknown as GameBundle).exportedBy : undefined;
-  return { fresh, existing, invalid, turns: b.turns as Turn[], exportedBy };
+  return { fresh: pick.games, existing: pick.existing, invalid: pick.invalid, turns: pick.turns, exportedBy, version: b.schemaVersion };
 }
 
 const summarize = (g: Game, turns: Turn[]): GameSummary => ({
@@ -254,9 +249,9 @@ export async function inspectBundle(text: string): Promise<BundlePreview> {
 export async function importBundle(text: string, now = Date.now(), groupId?: string): Promise<string[]> {
   const p = await parse(text);
   if ('error' in p) return [];
-  const games = p.fresh.map((g) => sanitize(g, p.exportedBy, now, groupId));
+  const games = p.fresh.map((g) => sanitize(migrateGame(g, p.version), p.exportedBy, now, groupId));
   const ids = new Set(games.map((g) => g.id));
-  const turns = p.turns.filter((t) => ids.has(t?.gameId)).slice(0, 20000);
+  const turns = p.turns.filter((t) => ids.has(t.gameId));
   await db.transaction('rw', [db.games, db.turns], async () => {
     await db.games.bulkAdd(games);
     await db.turns.bulkPut(turns);

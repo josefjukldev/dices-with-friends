@@ -84,7 +84,7 @@ for (const vp of VIEWPORTS) {
     await page.screenshot({ path: `shots/fit-turn-quick-${vp.width}x${vp.height}.png` });
     await page.getByRole('button', { name: /^BUST/ }).click();
     await expectFits(page, 'confirm bust');
-    await page.getByRole('button', { name: /Confirm & pass/ }).click();
+    await page.getByRole('button', { name: /(Bank|Bust) & pass/ }).click();
     await expect(page.getByRole('button', { name: 'Start turn' })).toBeVisible();
     await expectFits(page, 'hand-over after a turn');
     await page.evaluate(() => (location.hash = '#/'));

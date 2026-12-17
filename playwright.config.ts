@@ -9,6 +9,8 @@ export default defineConfig({
     baseURL: 'http://localhost:4173',
     trace: 'off',
     reducedMotion: 'reduce',
+    // the app starts in the phone's language; the tests are written from a Czech first run
+    locale: 'cs-CZ',
     launchOptions: { executablePath: process.env.CHROMIUM_PATH || undefined }
   },
   webServer: {

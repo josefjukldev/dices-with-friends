@@ -255,7 +255,7 @@ test.describe('accessibility (axe, WCAG 2.1 AA)', () => {
       await scan(page, 'turn entry quick');
       await page.getByRole('button', { name: 'BUST' }).click();
       await scan(page, 'confirm');
-      await page.getByRole('button', { name: /Confirm & pass/ }).click();
+      await page.getByRole('button', { name: /(Bank|Bust) & pass/ }).click();
       await page.getByRole('link', { name: 'Scoreboard' }).click();
       await scan(page, 'scoreboard');
       await page.getByRole('button', { name: 'History' }).click();

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { PlayerBadge } from '../components';
 import { Gingerbread } from '../xmas/Mascot';
 import { useChristmas } from '../xmas/useChristmas';
@@ -24,6 +24,7 @@ export function Confirm({ route }: { route: Route }) {
   const rem = useRemaining(game);
   const record = useGame((s) => s.recordTurn);
   const kind = route.arg === 'bust' ? 'bust' : 'bank';
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (!game?.activeTurn?.started) navigate('', true);
@@ -98,13 +99,17 @@ export function Confirm({ route }: { route: Route }) {
         <button
           type="button"
           className="btn btn-primary"
+          disabled={busy}
           onClick={async () => {
+            if (busy) return;
+            setBusy(true);
             haptic(kind === 'bank' ? 'bank' : 'bust');
             const r = await record(kind === 'bank' ? 'banked' : 'bust');
             navigate(r === 'final' ? 'final' : 'handover');
+            setBusy(false);
           }}
         >
-          {t('confirm.pass')}
+          {kind === 'bank' ? t('confirm.pass') : t('confirm.passBust')}
         </button>
       </div>
     </div>

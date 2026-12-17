@@ -89,7 +89,11 @@ describe('repository', () => {
   });
 
   it('settings default and persist', async () => {
-    expect((await repo.getSettings()).language).toBe('cs');
+    expect((await repo.getSettings()).language).toBe(repo.detectLanguage());
+    expect(repo.detectLanguage('cs-CZ')).toBe('cs');
+    expect(repo.detectLanguage('sk')).toBe('cs');
+    expect(repo.detectLanguage('en-GB')).toBe('en');
+    expect(repo.detectLanguage('de')).toBe('en');
     await repo.saveSettings({ ...(await repo.getSettings()), language: 'en' });
     expect((await repo.getSettings()).language).toBe('en');
   });

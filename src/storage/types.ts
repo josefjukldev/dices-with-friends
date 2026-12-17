@@ -104,6 +104,10 @@ export interface Group {
   cursor?: string;
   /** Game ids known to be in the group already (uploaded by us or received). */
   syncedIds: string[];
+  /** Games that are too big for the group archive: not retried. */
+  tooLargeIds?: string[];
+  /** Documents that could not be read yet (maybe written by a newer app): looked at again a few times. */
+  unreadable?: Record<string, { createdAt: string; tries: number }>;
   lastSyncAt?: number;
   lastError?: string;
   received: number;
@@ -135,6 +139,11 @@ export interface Settings {
   deviceId?: string;
   /** Alias (lower case) -> display name it should be counted as in statistics. */
   nameAliases?: Record<string, string>;
+  /** When the archive was last exported to a file. */
+  lastExportAt?: number;
+  /** Remind about a backup after several new games or a month. */
+  backupReminder: boolean;
+  backupSnoozeUntil?: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -147,5 +156,6 @@ export const DEFAULT_SETTINGS: Settings = {
   vibration: true,
   defaultPresetId: 'house',
   lastPlayerIds: [],
-  nameAliases: {}
+  nameAliases: {},
+  backupReminder: true
 };

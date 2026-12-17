@@ -61,7 +61,7 @@ export async function bankTurn(page: Page, picks: string[]) {
 /** Taps Bank. A normal bank goes straight to the hand-over; a bank that ends the game asks to confirm first. */
 export async function bank(page: Page) {
   await page.getByRole('button', { name: /^BANK/ }).click();
-  const confirm = page.getByRole('button', { name: /Confirm & pass|Potvrdit/ });
+  const confirm = page.getByRole('button', { name: /(Bank|Bust) & pass|Zapsat a|Propad a/ });
   const next = page.getByRole('button', { name: /Start turn|Začít kolo/ });
   await expect(confirm.or(next)).toBeVisible();
   if (await confirm.isVisible()) await confirm.click();

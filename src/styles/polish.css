@@ -527,3 +527,24 @@
     max-width: none;
   }
 }
+
+/* outside the Christmas look the free space on the hand-over shows a toss of dice (the faces change every turn) */
+.dice-fill {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  overflow: hidden;
+}
+.dice-fill > span {
+  display: inline-flex;
+  transform: rotate(var(--r, 0deg));
+}
+/* the Bank button before anything is scored: an outline with readable text, so it does not look missing */
+.bank-btn:disabled {
+  background: transparent;
+  color: var(--text);
+  border: 2px dashed var(--disabled-fg);
+}

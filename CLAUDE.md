@@ -13,7 +13,7 @@ Build the **Dices with Friends** PWA (a Farkle scorekeeper) exactly as specified
 7. **Undo everywhere** in the turn entry flow, and edit-with-audit for past turns in an active game.
 
 ## Build order (do not skip ahead)
-1. Scaffold project (Vite + React + TS + Tailwind + Vitest + Playwright + vite-plugin-pwa).
+1. Scaffold project (Vite + React + TS + Vitest + Playwright + vite-plugin-pwa; styling is plain CSS with variables in `src/styles/`, not Tailwind, see `docs/progress.md`).
 2. `src/engine` + full unit tests (see `08_test_plan_and_acceptance.md`, section 2).
 3. `src/storage` (Dexie) + repository tests with fake-indexeddb.
 4. State layer (Zustand) wiring engine and storage.

@@ -1,6 +1,17 @@
 import { db } from './db';
-import type { Game, Player, Preset, Turn } from './types';
+import type { Game, Player, Preset } from './types';
+import { selectImportable } from './importCheck';
 
+const clipGame = (g: Game): Game => ({
+  ...g,
+  name: String(g.name ?? '').slice(0, 60),
+  players: g.players.map((p) => ({ ...p, name: String(p.name ?? '').slice(0, 24) }))
+});
+
+/**
+ * Version of the backup and game-bundle format. Raise it when the shape of a Game or Turn changes and add a step to
+ * `migrateGame` (storage/migrate.ts). The Dexie database version in db.ts counts table changes only.
+ */
 export const SCHEMA_VERSION = 1;
 
 interface Backup {
@@ -11,6 +22,12 @@ interface Backup {
   turns: unknown[];
   players: unknown[];
   presets: unknown[];
+}
+
+/** True for a file made by a newer version of the app: it is not broken, this app just cannot read it yet. */
+export function isNewerBackup(json: unknown): boolean {
+  const b = json as { app?: unknown; schemaVersion?: unknown } | null;
+  return b?.app === 'farkle-scorekeeper' && typeof b.schemaVersion === 'number' && b.schemaVersion > SCHEMA_VERSION;
 }
 
 /** Structural check of a backup file (kept dependency-free to keep the app small). */
@@ -79,28 +96,29 @@ export async function importAll(text: string, commit: boolean): Promise<ImportRe
     return emptyReport('not-json');
   }
   const b = parseBackup(json);
-  if (!b) return emptyReport('bad-format');
+  if (!b) return emptyReport(isNewerBackup(json) ? 'newer-version' : 'bad-format');
   const report = emptyReport();
   const existingGames = new Set((await db.games.toCollection().primaryKeys()) as string[]);
   const existingPlayers = new Set((await db.players.toCollection().primaryKeys()) as string[]);
   const existingPresets = new Set((await db.presets.toCollection().primaryKeys()) as string[]);
 
-  const goodGames: Game[] = [];
-  for (const g of b.games) {
-    const game = g as Game;
-    if (typeof game?.id !== 'string' || !Array.isArray(game.players) || !game.rules || !game.endCondition || game.status !== 'archived') {
-      report.invalidGames++;
-    } else if (existingGames.has(game.id)) {
-      report.existingGames++;
-    } else {
-      report.newGames++;
-      goodGames.push(game);
-    }
-  }
-  const newIds = new Set(goodGames.map((g) => g.id));
-  const newTurns = (b.turns as Turn[]).filter((t) => newIds.has(t.gameId));
-  const newPlayers = (b.players as Player[]).filter((p) => p?.id && !existingPlayers.has(p.id));
-  const newPresets = (b.presets as Preset[]).filter((p) => p?.id && !existingPresets.has(p.id));
+  const existingTurns = new Set((await db.turns.toCollection().primaryKeys()) as string[]);
+  const looksLikeGame = (g: unknown): g is Game => {
+    const x = g as Game;
+    return typeof x?.id === 'string' && Array.isArray(x.players) && !!x.rules && !!x.endCondition && x.status === 'archived' && !!x.result;
+  };
+  const pick = selectImportable(b.games, b.turns, looksLikeGame, existingGames, existingTurns, 5000, 500000);
+  const goodGames = pick.games.map(clipGame);
+  report.invalidGames = pick.invalid;
+  report.existingGames = pick.existing;
+  report.newGames = goodGames.length;
+  const newTurns = pick.turns;
+  const unique = <T extends { id: string }>(rows: T[], have: Set<string>): T[] => {
+    const seen = new Set(have);
+    return rows.filter((r) => typeof r?.id === 'string' && !seen.has(r.id) && !!seen.add(r.id));
+  };
+  const newPlayers = unique(b.players as Player[], existingPlayers);
+  const newPresets = unique(b.presets as Preset[], existingPresets);
   report.newPlayers = newPlayers.length;
   report.newPresets = newPresets.length;
 
