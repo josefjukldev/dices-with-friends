@@ -1,16 +1,19 @@
 import { useEffect, useState } from 'react';
 import { MascotNote } from '../xmas/Mascot';
-import { BackButton, ConfirmDialog, Sheet, Switch } from '../components';
+import { BackButton, ConfirmDialog, Segmented, Sheet, Switch } from '../components';
+import { PeopleTab, PersonSheet } from './People';
+import { buildPeople, inGroup } from '../../review/people';
+import { useSettings } from '../../state/settingsStore';
 import { useSync } from '../../state/syncStore';
 import type { GroupOptions } from '../../state/syncStore';
-import type { Group } from '../../storage/types';
+import type { Game, Group } from '../../storage/types';
 import { listArchive } from '../../storage/repo';
 import { MAX_GROUPS } from '../../sync/config';
 import { inviteLink, parseInvite } from '../../sync/invite';
 import { downloadBlob } from '../../platform/share';
 import { useT } from '../../i18n';
 import { useFmt } from '../format';
-import { navigate } from '../router';
+import { navigate, useRoute } from '../router';
 
 function useArchiveCount(): number {
   const [n, setN] = useState(0);
@@ -24,18 +27,41 @@ function useArchiveCount(): number {
   return n;
 }
 
-export function Groups() {
-  const t = useT();
-  const f = useFmt();
-  const { groups, busy, syncNow, updateGroup, leaveGroup, load, loaded } = useSync();
-  const [sheet, setSheet] = useState<'create' | 'join' | null>(null);
-  const [invite, setInvite] = useState<Group | null>(null);
-  const [leaving, setLeaving] = useState<Group | null>(null);
-  const [prefill, setPrefill] = useState('');
+export function useArchive(): Game[] | null {
+  const [games, setGames] = useState<Game[] | null>(null);
+  useEffect(() => {
+    let alive = true;
+    listArchive().then((g) => alive && setGames(g));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return games;
+}
 
+export function Groups() {
+  const route = useRoute();
+  const { groups, load, loaded } = useSync();
   useEffect(() => {
     if (!loaded) void load();
   }, [loaded, load]);
+  const group = route.arg ? groups.find((g) => g.id === route.arg) : undefined;
+  useEffect(() => {
+    if (loaded && route.arg && !group) navigate('groups', true);
+  }, [loaded, route.arg, group]);
+  if (group) return <GroupDetail group={group} />;
+  return <GroupsHome />;
+}
+
+function GroupsHome() {
+  const t = useT();
+  const f = useFmt();
+  const { groups, busy, loaded } = useSync();
+  const games = useArchive();
+  const aliases = useSettings((s) => s.settings.nameAliases) ?? {};
+  const [tab, setTab] = useState<'groups' | 'players'>('groups');
+  const [sheet, setSheet] = useState<'create' | 'join' | null>(null);
+  const [invite, setInvite] = useState<Group | null>(null);
 
   const status = (g: Group): string => {
     if (busy[g.id]) return t('groups.syncing');
@@ -50,85 +76,62 @@ export function Groups() {
         <h1>{t('groups.title')}</h1>
       </header>
       <main className="content" tabIndex={0}>
-        <p className="muted body-text">{t('groups.intro')}</p>
-        {loaded && groups.length === 0 && (
+        <Segmented
+          value={tab}
+          label={t('groups.title')}
+          options={[
+            { value: 'groups', label: t('groups.tabGroups') },
+            { value: 'players', label: t('groups.tabPlayers') }
+          ]}
+          onChange={setTab}
+        />
+        {tab === 'players' && <PeopleTab games={games} groups={groups} aliases={aliases} />}
+        {tab === 'groups' && (
           <>
-            <MascotNote mood="hugheart" />
-            <div className="banner">{t('groups.empty')}</div>
+            <p className="muted body-text">{t('groups.intro')}</p>
+            {loaded && groups.length === 0 && (
+              <>
+                <MascotNote mood="hugheart" />
+                <div className="banner">{t('groups.empty')}</div>
+              </>
+            )}
+            {groups.some((g) => g.lastError) && <MascotNote mood="sick" size={84} />}
+            <div className="list">
+              {groups.map((g) => {
+                const people = games ? buildPeople(games, aliases, groups, g.id) : [];
+                const count = games ? games.filter((x) => inGroup(x, g)).length : 0;
+                return (
+                  <a key={g.id} className="card col group-card" href={`#/groups/${g.id}`}>
+                    <div className="row between">
+                      <strong className="big">{g.name}</strong>
+                      <span aria-hidden="true">›</span>
+                    </div>
+                    <small className={g.lastError ? 'err' : 'muted'} role="status">
+                      {status(g)}
+                    </small>
+                    <small className="muted">
+                      {t('groups.counts', { p: people.length, g: count })} · {t(g.autoShare ? 'groups.sharingOn' : 'groups.sharingOff')}
+                    </small>
+                  </a>
+                );
+              })}
+            </div>
+            <div className="grid2">
+              <button type="button" className="btn btn-primary" disabled={groups.length >= MAX_GROUPS} onClick={() => setSheet('create')}>
+                {t('groups.create')}
+              </button>
+              <button type="button" className="btn btn-outline" disabled={groups.length >= MAX_GROUPS} onClick={() => setSheet('join')}>
+                {t('groups.join')}
+              </button>
+            </div>
+            {groups.length >= MAX_GROUPS && <p className="muted small">{t('groups.max', { n: MAX_GROUPS })}</p>}
+            <p className="muted small">{t('groups.privacy')}</p>
           </>
         )}
-        {groups.some((g) => g.lastError) && <MascotNote mood="sick" size={84} />}
-        <div className="list">
-          {groups.map((g) => (
-            <section key={g.id} className="card col" aria-label={g.name}>
-              <div className="row between">
-                <strong className="big">{g.name}</strong>
-                <small className="muted">{t('groups.received', { n: g.received })}</small>
-              </div>
-              <small className={g.lastError ? 'err' : 'muted'} role="status">
-                {status(g)}
-              </small>
-              <div className="card flush">
-                <Switch
-                  checked={g.autoShare}
-                  onChange={(v) => updateGroup(g.id, { autoShare: v })}
-                  label={t('groups.autoShare')}
-                  note={t('groups.autoShareNote')}
-                />
-                <Switch
-                  checked={g.includePlace}
-                  onChange={(v) => updateGroup(g.id, { includePlace: v })}
-                  label={t('groups.includePlace')}
-                />
-              </div>
-              <div className="grid2">
-                <button type="button" className="btn btn-primary" disabled={!!busy[g.id]} onClick={() => syncNow(g.id, true)}>
-                  {t('groups.syncNow')}
-                </button>
-                <button type="button" className="btn btn-outline" onClick={() => setInvite(g)}>
-                  {t('groups.invite')}
-                </button>
-              </div>
-              <div className="grid2">
-                <button
-                  type="button"
-                  className="btn btn-quiet"
-                  onClick={() => {
-                    setPrefill(g.name);
-                    setSheet('create');
-                  }}
-                >
-                  {t('groups.newInstead')}
-                </button>
-                <button type="button" className="btn btn-danger" onClick={() => setLeaving(g)}>
-                  {t('groups.leave')}
-                </button>
-              </div>
-            </section>
-          ))}
-        </div>
-        <div className="grid2">
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={groups.length >= MAX_GROUPS}
-            onClick={() => {
-              setPrefill('');
-              setSheet('create');
-            }}
-          >
-            {t('groups.create')}
-          </button>
-          <button type="button" className="btn btn-outline" disabled={groups.length >= MAX_GROUPS} onClick={() => setSheet('join')}>
-            {t('groups.join')}
-          </button>
-        </div>
-        {groups.length >= MAX_GROUPS && <p className="muted small">{t('groups.max', { n: MAX_GROUPS })}</p>}
-        <p className="muted small">{t('groups.privacy')}</p>
       </main>
       {sheet === 'create' && (
         <CreateSheet
-          initialName={prefill}
+          initialName=""
           onClose={() => setSheet(null)}
           onCreated={(g) => {
             setSheet(null);
@@ -138,16 +141,143 @@ export function Groups() {
       )}
       {sheet === 'join' && <JoinPasteSheet onClose={() => setSheet(null)} />}
       {invite && <InviteSheet group={invite} onClose={() => setInvite(null)} />}
+    </div>
+  );
+}
+
+function GroupDetail({ group }: { group: Group }) {
+  const t = useT();
+  const f = useFmt();
+  const { groups, busy, syncNow, updateGroup, leaveGroup } = useSync();
+  const games = useArchive();
+  const aliases = useSettings((s) => s.settings.nameAliases) ?? {};
+  const [sheet, setSheet] = useState<'invite' | 'rename' | 'rotate' | null>(null);
+  const [newInvite, setNewInvite] = useState<Group | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  const [person, setPerson] = useState<string | null>(null);
+  const people = games ? buildPeople(games, aliases, groups, group.id) : [];
+  const status = busy[group.id]
+    ? t('groups.syncing')
+    : group.lastError
+      ? t('groups.error.' + group.lastError)
+      : group.lastSyncAt
+        ? t('groups.lastSync', { time: `${f.date(group.lastSyncAt)} ${f.time(group.lastSyncAt)}` })
+        : t('groups.never');
+  const shown = people.find((p) => p.key === person);
+
+  return (
+    <div className="screen">
+      <header className="app-head">
+        <BackButton href="#/groups" label={t('common.back')} />
+        <h1>{group.name}</h1>
+      </header>
+      <main className="content" tabIndex={0}>
+        {group.lastError && <MascotNote mood="sick" size={84} />}
+        <div className="card col">
+          <div className="row between">
+            <small className={group.lastError ? 'err' : 'muted'} role="status">
+              {status}
+            </small>
+            <small className="muted">{t('groups.received', { n: group.received })}</small>
+          </div>
+          <div className="grid2">
+            <button type="button" className="btn btn-primary" disabled={!!busy[group.id]} onClick={() => syncNow(group.id, true)}>
+              {t('groups.syncNow')}
+            </button>
+            <button type="button" className="btn btn-outline" onClick={() => setSheet('invite')}>
+              {t('groups.invite')}
+            </button>
+          </div>
+        </div>
+        <section>
+          <h2 className="eyebrow">{t('groups.playersHere')}</h2>
+          <p className="muted small">{t('groups.playersHereNote')}</p>
+          {games && people.length === 0 && <div className="banner">{t('groups.noPlayers')}</div>}
+          <div className="list">
+            {people.map((p) => (
+              <button key={p.key} type="button" className="card row between tap" onClick={() => setPerson(p.key)}>
+                <span className="col">
+                  <strong>{p.name}</strong>
+                  {p.spellings.length > 0 && <small className="muted">{t('people.also', { names: p.spellings.join(', ') })}</small>}
+                </span>
+                <small className="muted">{t('people.games', { n: p.games })}</small>
+              </button>
+            ))}
+          </div>
+        </section>
+        <section>
+          <h2 className="eyebrow">{t('groups.sharing')}</h2>
+          <div className="card flush">
+            <Switch
+              checked={group.autoShare}
+              onChange={(v) => updateGroup(group.id, { autoShare: v })}
+              label={t('groups.autoShare')}
+              note={t('groups.autoShareNote')}
+            />
+            <Switch
+              checked={group.includePlace}
+              onChange={(v) => updateGroup(group.id, { includePlace: v })}
+              label={t('groups.includePlace')}
+            />
+          </div>
+        </section>
+        <section>
+          <h2 className="eyebrow">{t('groups.manage')}</h2>
+          <div className="stack">
+            <button type="button" className="btn btn-outline" onClick={() => setSheet('rename')}>
+              {t('groups.rename')}
+            </button>
+            <button type="button" className="btn btn-quiet" onClick={() => setSheet('rotate')}>
+              {t('groups.rotate')}
+            </button>
+            <button type="button" className="btn btn-danger" onClick={() => setLeaving(true)}>
+              {t('groups.leave')}
+            </button>
+          </div>
+        </section>
+      </main>
+      {sheet === 'invite' && <InviteSheet group={group} onClose={() => setSheet(null)} />}
+      {sheet === 'rename' && (
+        <RenameSheet
+          name={group.name}
+          onClose={() => setSheet(null)}
+          onSave={async (n) => {
+            await updateGroup(group.id, { name: n });
+            setSheet(null);
+          }}
+        />
+      )}
+      {sheet === 'rotate' && (
+        <RotateSheet
+          group={group}
+          onClose={() => setSheet(null)}
+          onDone={(g) => {
+            setSheet(null);
+            setNewInvite(g);
+          }}
+        />
+      )}
+      {newInvite && (
+        <InviteSheet
+          group={newInvite}
+          onClose={() => {
+            const id = newInvite.id;
+            setNewInvite(null);
+            navigate(`groups/${id}`);
+          }}
+        />
+      )}
+      {shown && games && <PersonSheet person={shown} groups={groups} aliases={aliases} onClose={() => setPerson(null)} />}
       {leaving && (
         <ConfirmDialog
-          title={t('groups.leaveTitle', { name: leaving.name })}
+          title={t('groups.leaveTitle', { name: group.name })}
           body={t('groups.leaveBody')}
           confirmLabel={t('groups.leave')}
           danger
-          onCancel={() => setLeaving(null)}
+          onCancel={() => setLeaving(false)}
           onConfirm={async () => {
-            await leaveGroup(leaving.id);
-            setLeaving(null);
+            await leaveGroup(group.id);
+            navigate('groups', true);
           }}
         />
       )}
@@ -155,7 +285,66 @@ export function Groups() {
   );
 }
 
-function CreateSheet({ initialName, onClose, onCreated }: { initialName: string; onClose: () => void; onCreated: (g: Group) => void }) {
+function RenameSheet({ name, onClose, onSave }: { name: string; onClose: () => void; onSave: (n: string) => void }) {
+  const t = useT();
+  const [v, setV] = useState(name);
+  return (
+    <Sheet title={t('groups.rename')} onClose={onClose}>
+      <label className="field">
+        <span className="eyebrow">{t('groups.name')}</span>
+        <input value={v} maxLength={40} onChange={(e) => setV(e.target.value)} />
+      </label>
+      <button type="button" className="btn btn-primary" disabled={v.trim().length < 1} onClick={() => onSave(v.trim())}>
+        {t('common.save')}
+      </button>
+    </Sheet>
+  );
+}
+
+/** Nobody can be removed from a group (everyone shares one key), so this starts a fresh one for the people who stay. */
+function RotateSheet({ group, onClose, onDone }: { group: Group; onClose: () => void; onDone: (g: Group) => void }) {
+  const t = useT();
+  const { groups, createGroup, leaveGroup } = useSync();
+  const count = useArchiveCount();
+  const atLimit = groups.length >= MAX_GROUPS;
+  const [opts, setOpts] = useState<GroupOptions>({ autoShare: group.autoShare, includePlace: group.includePlace, shareExisting: false });
+  const [leaveOld, setLeaveOld] = useState(atLimit);
+  const blocked = atLimit && !leaveOld;
+  return (
+    <Sheet title={t('groups.rotate')} onClose={onClose}>
+      <p className="muted body-text">{t('groups.rotateIntro')}</p>
+      <OptionSwitches opts={opts} setOpts={setOpts} count={count} />
+      <div className="card flush">
+        <Switch checked={leaveOld} onChange={setLeaveOld} label={t('groups.rotateLeave')} note={t('groups.rotateLeaveNote')} />
+      </div>
+      {blocked && <p className="muted small">{t('groups.max', { n: MAX_GROUPS })}</p>}
+      <button
+        type="button"
+        className="btn btn-primary"
+        disabled={blocked}
+        onClick={async () => {
+          if (atLimit) await leaveGroup(group.id);
+          const g = await createGroup(group.name, opts);
+          if (g === 'limit') return;
+          if (leaveOld && !atLimit) await leaveGroup(group.id);
+          onDone(g);
+        }}
+      >
+        {t('groups.createConfirm')}
+      </button>
+    </Sheet>
+  );
+}
+
+export function CreateSheet({
+  initialName,
+  onClose,
+  onCreated
+}: {
+  initialName: string;
+  onClose: () => void;
+  onCreated: (g: Group) => void;
+}) {
   const t = useT();
   const create = useSync((s) => s.createGroup);
   const count = useArchiveCount();
@@ -206,7 +395,7 @@ export function OptionSwitches({ opts, setOpts, count }: { opts: GroupOptions; s
   );
 }
 
-function InviteSheet({ group, onClose }: { group: Group; onClose: () => void }) {
+export function InviteSheet({ group, onClose }: { group: Group; onClose: () => void }) {
   const t = useT();
   const [msg, setMsg] = useState('');
   const link = inviteLink(group);

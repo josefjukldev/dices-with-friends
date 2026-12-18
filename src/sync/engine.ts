@@ -31,6 +31,9 @@ export async function syncGroup(group: Group, adapter: SyncAdapter, now = Date.n
   const synced = new Set(group.syncedIds);
   const tooLarge = new Set(group.tooLargeIds ?? []);
   const unreadable: Record<string, { createdAt: string; tries: number }> = { ...(group.unreadable ?? {}) };
+  const inGroup = new Set(group.gameIds ?? []);
+  let indexed = group.indexed === true;
+  // a group not indexed yet is read from the start once, to learn which games it already holds
   let cursor = group.cursor;
   const fail = (e: unknown) => {
     const kind = e instanceof SyncError ? e.kind : 'unexpected';
@@ -50,6 +53,7 @@ export async function syncGroup(group: Group, adapter: SyncAdapter, now = Date.n
         try {
           await pushGame(group, g, adapter, deviceId);
           synced.add(g.id);
+          inGroup.add(g.id);
           report.pushed++;
         } catch (e) {
           // one game that cannot be sent must not stop the others, nor the pull below
@@ -66,9 +70,10 @@ export async function syncGroup(group: Group, adapter: SyncAdapter, now = Date.n
       }
     }
 
-    const docs = await adapter.pull(group.id, cursor);
+    const docs = await adapter.pull(group.id, indexed ? cursor : undefined);
     let oldestUnreadable: string | undefined;
     for (const d of docs) {
+      inGroup.add(d.id);
       if (have.has(d.id)) {
         synced.add(d.id);
         delete unreadable[d.id];
@@ -95,6 +100,7 @@ export async function syncGroup(group: Group, adapter: SyncAdapter, now = Date.n
         }
       }
     }
+    indexed = true;
     if (docs.length > 0) {
       const newest = Math.max(...docs.map((d) => Date.parse(d.createdAt)));
       let next = newest - CURSOR_OVERLAP_MS;
@@ -110,6 +116,8 @@ export async function syncGroup(group: Group, adapter: SyncAdapter, now = Date.n
     group: {
       ...group,
       syncedIds: [...synced],
+      gameIds: [...inGroup],
+      indexed,
       tooLargeIds: [...tooLarge],
       unreadable,
       cursor,

@@ -15,8 +15,8 @@ async function device(browser: Browser, fake: FakeFirestore, theme: 'light' | 'd
 
 async function openGroups(page: Page) {
   await page.evaluate(() => (location.hash = '#/settings'));
-  await page.getByRole('link', { name: 'Open group archive' }).click();
-  await expect(page.getByRole('heading', { name: 'Group archive' })).toBeVisible();
+  await page.getByRole('link', { name: 'Open groups & players' }).click();
+  await expect(page.getByRole('heading', { name: 'Groups & players' })).toBeVisible();
 }
 
 /** Creates a group on `page`; returns the invite link. */
@@ -36,7 +36,14 @@ async function join(page: Page, invite: string) {
   await page.goto(invite);
   await expect(page.getByRole('heading', { name: 'Join a group' })).toBeVisible();
   await page.getByRole('button', { name: 'Join the group' }).click();
-  await expect(page.getByRole('heading', { name: 'Group archive' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Groups & players' })).toBeVisible();
+}
+
+/** Opens the detail page of a group (sync, sharing and leaving live there). */
+async function openGroup(page: Page, name = 'Friday group') {
+  await openGroups(page);
+  await page.getByRole('link', { name }).click();
+  await expect(page.getByRole('heading', { name })).toBeVisible();
 }
 
 const goHome = (page: Page) => page.evaluate(() => (location.hash = '#/'));
@@ -53,6 +60,7 @@ test('a game archived on phone A shows up on phone B through the group, encrypte
   await join(b.page, invite);
   await expect(b.page.getByText('1 new game from “Friday group”.')).toBeVisible();
   await b.page.screenshot({ path: 'shots/30-group-received.png' });
+  await b.page.getByRole('link', { name: 'Friday group' }).click();
   await expect(b.page.getByText('1 game received')).toBeVisible();
   await b.page.evaluate(() => (location.hash = '#/archive'));
   await expect(b.page.locator('a.link-card')).toHaveCount(1);
@@ -97,7 +105,7 @@ test('syncing again never duplicates games; both phones end with the same archiv
 
   await archiveGame(b.page); // B scores a game, A receives it
   await expect.poll(() => fake.docCount()).toBe(1);
-  await openGroups(a.page);
+  await openGroup(a.page);
   await a.page.getByRole('button', { name: 'Sync now' }).click();
   await expect(a.page.getByText('1 game received')).toBeVisible();
   await a.page.getByRole('button', { name: 'Sync now' }).click();
@@ -117,7 +125,7 @@ test('failures are shown calmly and the app recovers; quota and offline are diff
   await createGroup(a.page);
   fake.setMode('down');
   await archiveGame(a.page);
-  await openGroups(a.page);
+  await openGroup(a.page);
   await a.page.getByRole('button', { name: 'Sync now' }).click();
   await expect(a.page.getByText('No connection. Will retry later.')).toBeVisible();
   expect(fake.docCount()).toBe(0);
@@ -135,7 +143,7 @@ test('leaving a group stops all syncing from that phone', async ({ browser }) =>
   const fake = createFakeFirestore();
   const a = await device(browser, fake);
   await createGroup(a.page);
-  await openGroups(a.page);
+  await openGroup(a.page);
   await a.page.getByRole('button', { name: 'Leave group' }).click();
   await a.page.getByRole('dialog').getByRole('button', { name: 'Leave group' }).click();
   await expect(a.page.getByText(/You are not in a group yet/)).toBeVisible();
@@ -152,7 +160,7 @@ test('with auto-share off a game can still be added to the group by hand', async
   const fake = createFakeFirestore();
   const a = await device(browser, fake);
   await createGroup(a.page);
-  await openGroups(a.page);
+  await openGroup(a.page);
   await a.page.getByRole('switch', { name: 'Share my new games' }).click();
   await goHome(a.page);
   await archiveGame(a.page);
@@ -162,6 +170,43 @@ test('with auto-share off a game can still be added to the group by hand', async
   await a.page.getByRole('button', { name: 'Add to “Friday group”' }).click();
   await expect(a.page.getByText('Added to “Friday group”.')).toBeVisible();
   expect(fake.docCount()).toBe(1);
+  await a.ctx.close();
+});
+
+test('the detail page lists the players seen in the group, and the Players tab merges spellings', async ({ browser }) => {
+  const fake = createFakeFirestore();
+  const a = await device(browser, fake);
+  await createGroup(a.page);
+  await archiveGame(a.page);
+  await expect.poll(() => fake.docCount()).toBe(1);
+  await openGroups(a.page);
+  await expect(a.page.getByRole('link', { name: 'Friday group' })).toContainText('2 players');
+  await a.page.getByRole('link', { name: 'Friday group' }).click();
+  await expect(a.page.getByRole('heading', { name: 'Players in this group' })).toBeVisible();
+  await expect(a.page.getByRole('button', { name: /^Ann/ })).toContainText('1 game');
+  await a.page.evaluate(() => (location.hash = '#/groups'));
+  await a.page.getByRole('button', { name: 'Players', exact: true }).click();
+  await a.page.getByRole('button', { name: /^Bob/ }).click();
+  const dlg = a.page.getByRole('dialog', { name: 'Bob' });
+  await dlg.getByLabel('Count Bob as').selectOption('Ann');
+  await dlg.getByRole('button', { name: 'Merge', exact: true }).click();
+  await expect(a.page.getByRole('button', { name: /^Bob/ })).toHaveCount(0);
+  await expect(a.page.getByRole('button', { name: /^Ann/ })).toContainText('1 game');
+  await a.ctx.close();
+});
+
+test('a new group can replace an old one for the people who stay', async ({ browser }) => {
+  const fake = createFakeFirestore();
+  const a = await device(browser, fake);
+  await createGroup(a.page);
+  await openGroup(a.page);
+  await a.page.getByRole('button', { name: 'New group (replace this one)' }).click();
+  await a.page.getByRole('button', { name: 'Create and invite' }).click();
+  await expect(a.page.getByRole('textbox', { name: 'Invite link' })).toHaveValue(/#\/join\//);
+  await a.page.keyboard.press('Escape');
+  await expect(a.page.getByRole('heading', { name: 'Friday group' })).toBeVisible();
+  await a.page.evaluate(() => (location.hash = '#/groups'));
+  await expect(a.page.getByRole('link', { name: 'Friday group' })).toHaveCount(2);
   await a.ctx.close();
 });
 
@@ -212,6 +257,12 @@ for (const theme of ['light', 'dark'] as const) {
     const invite = await a.page.getByRole('textbox', { name: 'Invite link' }).inputValue();
     await a.page.keyboard.press('Escape');
     await scan('groups with a group');
+    await a.page.getByRole('link', { name: 'Friday group' }).click();
+    await scan('group detail');
+    await a.page.evaluate(() => (location.hash = '#/groups'));
+    await a.page.getByRole('button', { name: 'Players', exact: true }).click();
+    await scan('players tab');
+    await a.page.getByRole('button', { name: 'Groups', exact: true }).click();
     await a.page.screenshot({ path: `shots/31-groups-${theme}.png` });
     const b = await device(browser, fake, theme);
     await b.page.goto(invite);

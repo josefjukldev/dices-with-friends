@@ -300,3 +300,15 @@
     font-size: 40px;
   }
 }
+
+/* Groups & players: whole-card tap targets */
+.tap,
+.group-card {
+  width: 100%;
+  min-height: 56px;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}

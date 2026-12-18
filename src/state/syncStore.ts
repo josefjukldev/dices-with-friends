@@ -125,7 +125,7 @@ export const useSync = create<SyncState>((set, get) => {
       if (!g) return 'failed';
       try {
         await pushGame(g, game, getAdapter(), await getDeviceId());
-        const next = { ...g, syncedIds: [...new Set([...g.syncedIds, game.id])] };
+        const next = { ...g, syncedIds: [...new Set([...g.syncedIds, game.id])], gameIds: [...new Set([...(g.gameIds ?? []), game.id])] };
         await saveGroup(next);
         set({ groups: replace(get().groups, next) });
         return 'ok';

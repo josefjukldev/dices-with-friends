@@ -146,14 +146,12 @@ test('two scorekeepers recording the same evening are flagged as a possible dupl
   await b.page.screenshot({ path: 'shots/24-duplicate.png' });
 
   // statistics count the two games; merging a spelling works
-  await b.page.goto('/#/settings');
-  await b.page.getByRole('button', { name: 'Merge player names' }).click();
-  const dlg = b.page.getByRole('dialog', { name: 'Merge player names' });
-  await dlg.getByLabel('Count this name').selectOption('Bob');
-  await dlg.getByLabel('as').selectOption('Ann');
+  await b.page.goto('/#/groups');
+  await b.page.getByRole('button', { name: 'Players', exact: true }).click();
+  await b.page.getByRole('button', { name: /^Bob/ }).click();
+  const dlg = b.page.getByRole('dialog', { name: 'Bob' });
+  await dlg.getByLabel('Count Bob as').selectOption('Ann');
   await dlg.getByRole('button', { name: 'Merge', exact: true }).click();
-  await expect(dlg.getByText('Merged names')).toBeVisible();
-  await b.page.keyboard.press('Escape');
   await b.page.goto('/#/stats');
   await expect(b.page.getByText('Bob')).toHaveCount(0);
   await expect(b.page.getByText('4 games · 4 wins').or(b.page.getByText(/4 games/))).toBeVisible();
