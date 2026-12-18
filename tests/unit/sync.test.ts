@@ -344,3 +344,32 @@ describe('one bad game does not block the group (B-03, B-06)', () => {
     expect(second.group.unreadable?.x1.tries).toBe(2);
   });
 });
+
+describe('group game index', () => {
+  it('records sent and seen games, and reads a not-yet-indexed group once from the start', async () => {
+    const adapter = createMemoryAdapter();
+    const a = await saveArchived('g-a', 1000);
+    const b = await saveArchived('g-b', 2000);
+    const old = mkGroup({ syncedIds: [b.id], cursor: new Date(Date.now() + 1e6).toISOString() });
+    // another phone already put g-b in the group
+    await syncGroup(mkGroup({ ...old, id: old.id, key: old.key, syncedIds: [], cursor: undefined, indexed: true }), adapter);
+    const first = await syncGroup(old, adapter);
+    expect(first.group.indexed).toBe(true);
+    expect(first.group.gameIds).toContain(a.id);
+    expect(first.group.gameIds).toContain(b.id);
+    const second = await syncGroup(first.group, adapter);
+    expect(second.group.gameIds?.sort()).toEqual(first.group.gameIds?.sort());
+  });
+
+  it('does not mark a group as indexed when the pull fails', async () => {
+    const adapter = createMemoryAdapter();
+    const failing = {
+      ...adapter,
+      pull: async () => {
+        throw new SyncError('network');
+      }
+    };
+    const r = await syncGroup(mkGroup({ autoShare: false }), failing);
+    expect(r.group.indexed).toBeFalsy();
+  });
+});

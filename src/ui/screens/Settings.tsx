@@ -8,7 +8,6 @@ import type { ImportReport } from '../../storage/backup';
 import { listPresets, resetAll } from '../../storage/repo';
 import type { Preset } from '../../storage/types';
 import { useGame } from '../../state/gameStore';
-import { AliasSheet } from './AliasSheet';
 import { useSettings } from '../../state/settingsStore';
 import { useT } from '../../i18n';
 import { navigate } from '../router';
@@ -31,7 +30,6 @@ export function Settings() {
   const [pending, setPending] = useState<{ text: string; report: ImportReport } | null>(null);
   const [done, setDone] = useState('');
   const [reset, setReset] = useState<0 | 1 | 2>(0);
-  const [aliasOpen, setAliasOpen] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -173,15 +171,6 @@ export function Settings() {
           </div>
         </section>
         <section>
-          <h2 className="eyebrow">{t('set.names')}</h2>
-          <div className="card col settings-panel">
-            <p className="muted">{t('set.namesNote')}</p>
-            <button type="button" className="btn btn-outline" onClick={() => setAliasOpen(true)}>
-              {t('set.namesOpen')}
-            </button>
-          </div>
-        </section>
-        <section>
           <h2 className="eyebrow danger">{t('set.danger')}</h2>
           <div className="card settings-panel">
             <button type="button" className="btn btn-danger" onClick={() => setReset(1)}>
@@ -214,7 +203,6 @@ export function Settings() {
           }}
         />
       )}
-      {aliasOpen && <AliasSheet onClose={() => setAliasOpen(false)} />}
       {reset === 1 && (
         <ConfirmDialog
           title={t('set.reset1Title')}

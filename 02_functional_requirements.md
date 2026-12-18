@@ -80,6 +80,9 @@ Each requirement has an ID used in tests (`08_test_plan_and_acceptance.md`).
 | FR-613 | New games of the group are pulled, decrypted, validated and merged by id without overwriting; a banner tells how many arrived; unreadable documents are skipped. | M |
 | FR-614 | Sync runs on start, after archiving, when the app is shown again or the phone is online again, and every 5 minutes while open; it never blocks the UI; failures (offline, daily limit, refused) show a calm status and retry. | M |
 | FR-615 | Group status: last sync, games received, Sync now, Invite again, Leave group (deletes the key on this phone), "Invite leaked? New group". | M |
+| FR-618 | Settings has one "Groups & players" entry. It opens two tabs: Groups (a card per group, tap for its detail page) and Players (everyone in the archive). | M |
+| FR-619 | Group detail: status, Sync now, Invite, players seen in that group's games with game counts, sharing switches, rename, "New group (replace this one)", Leave. Nobody can be removed from a group (shared key), so the app says so and offers a new group. | M |
+| FR-620 | Players are derived locally from games (`src/review/people.ts`); a group's games are known from `Group.gameIds` (filled by sync, backfilled by one full read) and `Game.origin.groupId`. Merging spellings (`Settings.nameAliases`) and undoing it happens in the person sheet; likely duplicates are suggested. No new data leaves the device. | M |
 | FR-616 | Without a group the app makes no network request to Firestore. | M |
 | FR-617 | Remove a game for everyone with a tombstone document. **Not implemented** (deferred). | C |
 | FR-605 | Cross-game player statistics page (games, wins, win rate, average turn score, bust rate) based on the archive. | C |

@@ -104,6 +104,10 @@ export interface Group {
   cursor?: string;
   /** Game ids known to be in the group already (uploaded by us or received). */
   syncedIds: string[];
+  /** Game ids known to be in the group's remote store (sent, received or seen again). Tells which games belong to the group. */
+  gameIds?: string[];
+  /** Set once the group's full document list has been read to fill `gameIds`. */
+  indexed?: boolean;
   /** Games that are too big for the group archive: not retried. */
   tooLargeIds?: string[];
   /** Documents that could not be read yet (maybe written by a newer app): looked at again a few times. */
