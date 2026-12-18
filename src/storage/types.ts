@@ -93,6 +93,25 @@ export interface ActiveTurnState {
   started: boolean;
 }
 
+/** This phone's identity for managed groups: two key pairs made on the device. Never uploaded; not part of backups. */
+export interface Identity {
+  id: 'me';
+  name: string;
+  signPub: string;
+  signPriv: JsonWebKey;
+  dhPub: string;
+  dhPriv: JsonWebKey;
+}
+
+/** One entry of a managed group's roster log: an admin- (or member-) signed operation, already verified. */
+export interface LogEntry {
+  /** Document id in Firestore (`log-...`). */
+  id: string;
+  /** The signed body (JSON text) and its signature. */
+  b: string;
+  s: string;
+}
+
 export interface Group {
   id: string;
   name: string;
@@ -106,6 +125,28 @@ export interface Group {
   cursor?: string;
   /** Game ids known to be in the group already (uploaded by us or received). */
   syncedIds: string[];
+  /** `managed`: members, admin and key epochs (Release 2). Absent or `open`: one shared key for everyone. */
+  mode?: 'open' | 'managed';
+  /** My role in a managed group. `pending`: claimed an invite, waiting for the admin. */
+  role?: 'admin' | 'member' | 'pending' | 'deactivated' | 'removed';
+  /** Admin public key pinned in the group's root document. */
+  adminPub?: string;
+  /** Group key by epoch number (managed groups). `key` holds the first one. */
+  epochKeys?: Record<string, string>;
+  /** Newest epoch this phone knows. */
+  epoch?: number;
+  /** Verified roster operations, oldest first. */
+  log?: LogEntry[];
+  /** Operations that could not be read yet (key not here yet): tried again later. */
+  heldOps?: Record<string, { e: number; iv: string; ct: string; createdAt: string }>;
+  /** Cursor for the `ops` collection. */
+  opsCursor?: string;
+  /** Admin: invitations created here, with the secret needed to read the claim. */
+  invites?: Record<string, { label: string; secret: string; createdAt: number }>;
+  /** Admin: people who opened an invite and wait for approval. */
+  claims?: Record<string, { name: string; signPub: string; dhPub: string; at: number }>;
+  /** Joiner: the invite this phone claimed. */
+  myInvite?: { id: string; secret: string };
   /** Game ids known to be in the group's remote store (sent, received or seen again). Tells which games belong to the group. */
   gameIds?: string[];
   /** Set once the group's full document list has been read to fill `gameIds`. */

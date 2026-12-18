@@ -117,6 +117,45 @@ describe('Firestore REST adapter (mocked network)', () => {
     expect(Object.keys(w.update.fields).sort()).toEqual(['ct', 'iv', 'v']);
     expect(JSON.stringify(calls[0].body)).not.toContain('key=');
   });
+  it('writes ops and the root document and reads the root back', async () => {
+    const { adapter, calls } = mk((url) =>
+      url.endsWith('/meta/root') ? res(200, { fields: { adminPub: { stringValue: 'PUB' } } }) : res(200)
+    );
+    expect(await adapter.pushOp!('G', { id: 'log-1', iv: 'i', ct: 'c', e: 2 })).toBe('created');
+    expect(calls[0].body.writes[0].update.name).toMatch(/groups\/G\/ops\/log-1$/);
+    expect(await adapter.createRoot!('G', 'PUB')).toBe('created');
+    expect(calls[1].body.writes[0].update.name).toMatch(/groups\/G\/meta\/root$/);
+    expect(await adapter.pushOp!('G', { id: 'log-1', iv: 'i', ct: 'c', e: 0 })).toBe('created');
+  });
+  it('getRoot returns the admin key, undefined when missing, and maps errors', async () => {
+    const ok = createFirestoreAdapter('p', (async () =>
+      res(200, { fields: { adminPub: { stringValue: 'PUB' } } })) as unknown as typeof fetch);
+    expect(await ok.getRoot!('G')).toBe('PUB');
+    const none = createFirestoreAdapter('p', (async () => res(404)) as unknown as typeof fetch);
+    expect(await none.getRoot!('G')).toBeUndefined();
+    const bad = createFirestoreAdapter('p', (async () => res(403)) as unknown as typeof fetch);
+    await expect(bad.getRoot!('G')).rejects.toMatchObject({ kind: 'denied' });
+    const down = createFirestoreAdapter('p', (() => Promise.reject(new TypeError('x'))) as unknown as typeof fetch);
+    await expect(down.getRoot!('G')).rejects.toMatchObject({ kind: 'network' });
+  });
+  it('pulls ops and keeps the epoch of a game written with a key epoch', async () => {
+    const withE = {
+      document: {
+        name: 'projects/p/databases/(default)/documents/groups/G/ops/log-1',
+        fields: {
+          iv: { stringValue: 'I' },
+          ct: { stringValue: 'C' },
+          e: { integerValue: '3' },
+          createdAt: { timestampValue: '2026-12-05T10:00:01.000Z' }
+        }
+      }
+    };
+    const { adapter } = mk(() => res(200, [withE]));
+    const ops = await adapter.pullOps!('G');
+    expect(ops[0]).toMatchObject({ id: 'log-1', e: 3 });
+    const g = await adapter.push('G', { id: 'x', iv: 'i', ct: 'c', e: 1 });
+    expect(g).toBe('created');
+  });
   it('treats 409 as already there and maps errors', async () => {
     expect(await mk(() => res(409)).adapter.push('G', { id: 'a', iv: 'i', ct: 'c' })).toBe('exists');
     await expect(mk(() => res(403)).adapter.push('G', { id: 'a', iv: 'i', ct: 'c' })).rejects.toMatchObject({ kind: 'denied' });

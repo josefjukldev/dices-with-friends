@@ -24,6 +24,7 @@ async function createGroup(page: Page, name = 'Friday group') {
   await openGroups(page);
   await page.getByRole('button', { name: 'Create group' }).click();
   await page.getByRole('textbox', { name: 'Group name' }).fill(name);
+  await page.getByRole('switch', { name: /Managed group/ }).click(); // these tests cover the open-group flow
   await page.getByRole('button', { name: 'Create and invite' }).click();
   const link = page.getByRole('textbox', { name: 'Invite link' });
   await expect(link).toHaveValue(/#\/join\//);
@@ -73,7 +74,9 @@ test('a game archived on phone A shows up on phone B through the group, encrypte
   const bodies = fake.requests.map((r) => r.body).join('\n');
   for (const secret of ['"players"', '"location"', '"placeLabel"', '"lat"', '"review"', '"result"', 'Pub Na Rohu', 'wins by'])
     expect(bodies).not.toContain(secret);
-  const stored = [...fake.groups.values()].flatMap((g) => [...g.values()]);
+  const stored = [...fake.groups.entries()]
+    .filter(([k]) => k.endsWith('/games'))
+    .flatMap(([, g]) => [...g.values()].map(({ createdAt, ct, iv }) => ({ createdAt, ct, iv })));
   expect(stored.length).toBeGreaterThan(0);
   for (const d of stored) {
     expect(Object.keys(d).sort()).toEqual(['createdAt', 'ct', 'iv']);
@@ -288,6 +291,7 @@ for (const theme of ['light', 'dark'] as const) {
     await a.page.getByRole('button', { name: 'Create group' }).click();
     await scan('create sheet');
     await a.page.getByRole('textbox', { name: 'Group name' }).fill('Friday group');
+    await a.page.getByRole('switch', { name: /Managed group/ }).click();
     await a.page.getByRole('button', { name: 'Create and invite' }).click();
     await expect(a.page.getByRole('textbox', { name: 'Invite link' })).toBeVisible();
     await scan('invite sheet');

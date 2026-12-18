@@ -4,11 +4,25 @@ import type { Game, Group } from '../storage/types';
 import type { SyncAdapter } from '../sync/adapter';
 import { MAX_GROUPS, MIN_SYNC_GAP_MS } from '../sync/config';
 import { newGroupCredentials } from '../sync/crypto';
-import { pushGame, syncGroup } from '../sync/engine';
+import { codecFor, pushGame, syncGroup } from '../sync/engine';
 import type { SyncReport } from '../sync/engine';
 import { createFirestoreAdapter } from '../sync/firestoreRest';
 import type { Invite } from '../sync/invite';
 import { groupOf, legacyAssignments } from '../sync/share';
+import {
+  activateMember,
+  announceLeave,
+  approveClaim,
+  claimInvite,
+  closeInvite,
+  createManagedGroup,
+  cutOff,
+  invitePerson,
+  isManaged,
+  managedInviteLink,
+  transferAdmin
+} from '../sync/managed';
+import type { ManagedInvite } from '../sync/managed';
 
 export interface GroupOptions {
   autoShare: boolean;
@@ -29,6 +43,16 @@ interface SyncState {
   createGroup: (name: string, opts: GroupOptions) => Promise<Group | 'limit'>;
   joinGroup: (invite: Invite, opts: GroupOptions) => Promise<Group | 'limit' | 'already'>;
   leaveGroup: (id: string) => Promise<void>;
+  /** Managed groups (members and an admin). */
+  createManaged: (name: string, myName: string, opts: GroupOptions) => Promise<Group | 'limit'>;
+  joinManaged: (invite: ManagedInvite, myName: string) => Promise<Group | 'limit' | 'already' | 'unknown' | 'mismatch' | 'used' | 'failed'>;
+  upgradeGroup: (id: string, myName: string) => Promise<Group | 'limit' | 'failed'>;
+  invitePerson: (id: string, label: string) => Promise<string | undefined>;
+  approve: (id: string, inviteId: string) => Promise<boolean>;
+  closeInvite: (id: string, inviteId: string, kind: 'decline' | 'revoke') => Promise<boolean>;
+  cutOff: (id: string, memberId: string, kind: 'deactivate' | 'remove') => Promise<boolean>;
+  activate: (id: string, memberId: string) => Promise<boolean>;
+  makeAdmin: (id: string, memberId: string) => Promise<boolean>;
   updateGroup: (id: string, patch: Partial<Pick<Group, 'autoShare' | 'includePlace' | 'name'>>) => Promise<void>;
   syncNow: (id: string, force?: boolean) => Promise<SyncReport | undefined>;
   syncAll: (force?: boolean) => Promise<void>;
@@ -59,6 +83,24 @@ export const useSync = create<SyncState>((set, get) => {
       syncedIds: [],
       received: 0
     };
+  };
+
+  let link: string | undefined;
+  /** Runs one change to a managed group (an admin action) and saves the result. Never runs next to a sync. */
+  const mutate = async (id: string, fn: (g: Group) => Promise<Group>): Promise<Group | undefined> => {
+    const g = get().groups.find((x) => x.id === id);
+    if (!g || get().busy[id]) return undefined;
+    set({ busy: { ...get().busy, [id]: true } });
+    try {
+      const next = await fn(g);
+      await saveGroup(next);
+      set({ groups: replace(get().groups, next) });
+      return next;
+    } catch {
+      return undefined;
+    } finally {
+      set({ busy: { ...get().busy, [id]: false } });
+    }
   };
 
   return {
@@ -104,7 +146,64 @@ export const useSync = create<SyncState>((set, get) => {
       return g;
     },
 
+    createManaged: async (name, myName, opts) => {
+      if (get().groups.length >= MAX_GROUPS) return 'limit';
+      const g = await createManagedGroup(name, myName, opts, getAdapter());
+      await saveGroup(g);
+      if (opts.shareExisting) await get().assignGames(g.id);
+      set({ groups: [...get().groups, g] });
+      return g;
+    },
+
+    joinManaged: async (invite, myName) => {
+      if (get().groups.some((g) => g.id === invite.id)) return 'already';
+      if (get().groups.length >= MAX_GROUPS) return 'limit';
+      try {
+        const r = await claimInvite(invite, myName, getAdapter());
+        if ('error' in r) return r.error;
+        await saveGroup(r.group);
+        set({ groups: [...get().groups, r.group] });
+        void get().syncNow(r.group.id, true);
+        return r.group;
+      } catch {
+        return 'failed';
+      }
+    },
+
+    // An open group has no identities, so it cannot be changed in place: the admin starts a managed group with the
+    // same name and the games of the old one move over. Everyone is invited again.
+    upgradeGroup: async (id, myName) => {
+      const old = get().groups.find((g) => g.id === id);
+      if (!old) return 'failed';
+      if (get().groups.length >= MAX_GROUPS) return 'limit';
+      try {
+        const g = await createManagedGroup(old.name, myName, { autoShare: old.autoShare, includePlace: old.includePlace }, getAdapter());
+        await saveGroup(g);
+        for (const game of await listArchive()) if (game.groupId === id) await saveGame({ ...game, groupId: g.id });
+        set({ groups: [...get().groups, g] });
+        return g;
+      } catch {
+        return 'failed';
+      }
+    },
+
+    invitePerson: async (id, label) => {
+      const r = await mutate(id, async (g) => {
+        const out = await invitePerson(g, label, getAdapter());
+        link = managedInviteLink(out.invite);
+        return out.group;
+      });
+      return r ? link : undefined;
+    },
+    approve: (id, inviteId) => mutate(id, (g) => approveClaim(g, inviteId, getAdapter())).then(Boolean),
+    closeInvite: (id, inviteId, kind) => mutate(id, (g) => closeInvite(g, inviteId, kind, getAdapter())).then(Boolean),
+    cutOff: (id, memberId, kind) => mutate(id, (g) => cutOff(g, memberId, kind, getAdapter())).then(Boolean),
+    activate: (id, memberId) => mutate(id, (g) => activateMember(g, memberId, getAdapter())).then(Boolean),
+    makeAdmin: (id, memberId) => mutate(id, (g) => transferAdmin(g, memberId, getAdapter())).then(Boolean),
+
     leaveGroup: async (id) => {
+      const g = get().groups.find((x) => x.id === id);
+      if (g && isManaged(g)) await announceLeave(g, getAdapter()).catch(() => undefined);
       await deleteGroup(id);
       set({ groups: get().groups.filter((g) => g.id !== id) });
     },
@@ -145,7 +244,7 @@ export const useSync = create<SyncState>((set, get) => {
       if (game.groupId && game.groupId !== groupId && get().groups.some((x) => x.id === game.groupId)) return 'failed';
       try {
         if (!game.groupId) await saveGame({ ...game, groupId });
-        await pushGame(g, game, getAdapter(), await getDeviceId());
+        await pushGame(g, game, getAdapter(), await getDeviceId(), await codecFor(g));
         const next = { ...g, syncedIds: [...new Set([...g.syncedIds, game.id])], gameIds: [...new Set([...(g.gameIds ?? []), game.id])] };
         await saveGroup(next);
         set({ groups: replace(get().groups, next) });
