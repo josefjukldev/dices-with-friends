@@ -216,3 +216,12 @@ Specification: the published "Dices with Friends: audit and fix specification". 
 - `Group.gameIds` lists the games known to be in the group (sent, received, or seen on a pull) and `Group.indexed` marks that the full list was read once; groups from older versions re-read their documents once on the next sync. `syncedIds` is unchanged ("do not upload again").
 - Tests: `tests/unit/people.test.ts`, sync index tests, e2e in `group-sync.spec.ts` (detail page, Players tab merge, new-group flow, axe scans). Visual baselines of Settings need regenerating on the GitHub runner.
 - [ ] Real phone: open Groups & players, check the group card counts, a group's player list and a name merge.
+
+## Release 1: games belong to a group
+- `Game.groupId` (absent = private). New game has a Group picker (default: the last group used, or the only group when no choice was made yet) and shows the group's players as chips. `syncGroup` uploads a game only to its own group (`isGroupGame`, `src/sync/share.ts`); private games never leave the phone. Behaviour change: games with no group no longer auto-upload; Groups shows how many there are and offers "Assign games to a group".
+- Received games get the `groupId` of the group they came through; a bundle or link can never set a group (`sanitize`). A backup restored on a phone that is not in the game's group shows the game as private.
+- `legacyAssignments` migrates older games once at load (received: their group; uploaded: the earliest-joined group that holds them). Nothing is uploaded by the migration.
+- Game detail: group shown, "Group..." sheet moves a game only while it is in no group's store (`canChangeGroup`). The Send dialog offers only the game's own group (or any group for a private game, which also assigns it). Archive and Statistics filter chips: All, each group, Private.
+- Players in a group (`buildPeople`, `inGroup`) use `groupId` when set.
+- Tests: `tests/unit/share.test.ts`, sync "games never mix between groups", e2e "a game goes only to its own group".
+- [ ] Real phone: two groups, one game in each and one private; check the second phone only gets its group's game.

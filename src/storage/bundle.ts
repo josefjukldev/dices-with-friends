@@ -38,6 +38,7 @@ export function buildBundle(game: Game, turns: Turn[], opts: BuildOptions, now =
     timer: undefined,
     location: undefined,
     origin: undefined,
+    groupId: undefined,
     placeLabel: opts.includePlace ? game.placeLabel : undefined
   };
   return {
@@ -207,7 +208,9 @@ function sanitize(g: Game, exportedBy: string | undefined, now: number, groupId?
     location: undefined,
     activeTurn: undefined,
     timer: undefined,
-    origin: { deviceId: clip(exportedBy ?? 'unknown', 64), importedAt: now, ...(groupId ? { groupId } : {}) }
+    origin: { deviceId: clip(exportedBy ?? 'unknown', 64), importedAt: now, ...(groupId ? { groupId } : {}) },
+    // never trust a group inside a bundle: only the group a game was received through counts
+    groupId: groupId || undefined
   };
 }
 

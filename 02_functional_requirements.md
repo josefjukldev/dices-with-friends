@@ -83,6 +83,8 @@ Each requirement has an ID used in tests (`08_test_plan_and_acceptance.md`).
 | FR-618 | Settings has one "Groups & players" entry. It opens two tabs: Groups (a card per group, tap for its detail page) and Players (everyone in the archive). | M |
 | FR-619 | Group detail: status, Sync now, Invite, players seen in that group's games with game counts, sharing switches, rename, "New group (replace this one)", Leave. Nobody can be removed from a group (shared key), so the app says so and offers a new group. | M |
 | FR-620 | Players are derived locally from games (`src/review/people.ts`); a group's games are known from `Group.gameIds` (filled by sync, backfilled by one full read) and `Game.origin.groupId`. Merging spellings (`Settings.nameAliases`) and undoing it happens in the person sheet; likely duplicates are suggested. No new data leaves the device. | M |
+| FR-621 | Every game belongs to one group or is private (`Game.groupId`). New game has a Group picker (last used; the only group when none chosen yet). A game uploads only to its own group; private games never upload. | M |
+| FR-622 | A game can change group only until it is uploaded (uploaded documents are immutable). Existing games are migrated once from the group lists; unassigned games can be assigned in bulk. Archive and statistics filter by group. | M |
 | FR-616 | Without a group the app makes no network request to Firestore. | M |
 | FR-617 | Remove a game for everyone with a tombstone document. **Not implemented** (deferred). | C |
 | FR-605 | Cross-game player statistics page (games, wins, win rate, average turn score, bust rate) based on the archive. | C |

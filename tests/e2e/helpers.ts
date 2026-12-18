@@ -75,11 +75,12 @@ export async function newDevice(browser: Browser) {
 }
 
 /** Plays and archives a 2-player game on `page`; leaves it on the game detail with the send prompt. */
-export async function archiveGame(page: Page, opts: { place?: string } = {}) {
+export async function archiveGame(page: Page, opts: { place?: string; group?: string } = {}) {
   await page.evaluate(() => (location.hash = '#/'));
   await page.getByRole('button', { name: /New game|Start your first game/ }).click();
   await page.getByRole('textbox', { name: 'Player 1 name' }).fill('Ann');
   await page.getByRole('textbox', { name: 'Player 2 name' }).fill('Bob');
+  if (opts.group !== undefined) await page.getByRole('combobox').selectOption({ label: opts.group });
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: /^Custom$/ }).click();
   await page.locator('input[inputmode="numeric"]').fill('1000');

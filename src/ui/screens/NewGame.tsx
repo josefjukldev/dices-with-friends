@@ -6,8 +6,10 @@ import { validateEnd, validatePlayerNames } from '../../engine/validate';
 import type { EndCondition, RuleSet } from '../../engine/types';
 import { useGame } from '../../state/gameStore';
 import { useSettings } from '../../state/settingsStore';
-import { listPresets, listRecentPlayers, savePreset } from '../../storage/repo';
-import type { Player, Preset } from '../../storage/types';
+import { listArchive, listPresets, listRecentPlayers, savePreset } from '../../storage/repo';
+import type { Game, Player, Preset } from '../../storage/types';
+import { useSync } from '../../state/syncStore';
+import { buildPeople } from '../../review/people';
 import { getPosition } from '../../platform/geolocation';
 import { useT } from '../../i18n';
 import { useFmt } from '../format';
@@ -48,6 +50,24 @@ export function NewGame() {
   const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState<1 | 2>(1);
+  const { groups, loaded: groupsLoaded, load: loadGroups } = useSync();
+  const [picked, setPicked] = useState<string | null>(null);
+  // the group used last time while this phone is still in it; with a single group and no choice made yet, that group
+  const lastId = settings.lastGroupId;
+  const groupId =
+    picked ?? (lastId === undefined ? (groups.length === 1 ? groups[0].id : '') : groups.some((g) => g.id === lastId) ? lastId : '');
+  const [archive, setArchive] = useState<Game[]>([]);
+
+  useEffect(() => {
+    if (!groupsLoaded) void loadGroups();
+  }, [groupsLoaded, loadGroups]);
+  useEffect(() => {
+    if (groupId) void listArchive().then(setArchive);
+  }, [groupId]);
+  const groupPeople = useMemo(
+    () => (groupId ? buildPeople(archive, settings.nameAliases ?? {}, groups, groupId) : []),
+    [archive, settings.nameAliases, groups, groupId]
+  );
 
   useEffect(() => {
     (async () => {
@@ -134,7 +154,8 @@ export function NewGame() {
       players: players.map((n, i) => ({ name: n, colour: (PALETTE[icons[i]] ?? paletteFor(i)).colour })),
       rules,
       end,
-      placeLabel: saveLoc ? place : undefined
+      placeLabel: saveLoc ? place : undefined,
+      groupId: groupId || undefined
     });
     setBusy(false);
     if (!ok) return;
@@ -170,6 +191,21 @@ export function NewGame() {
               <input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} aria-invalid={touched && nameErr} />
               {touched && nameErr && <small className="err">{t('new.errName')}</small>}
             </label>
+
+            {groups.length > 0 && (
+              <label className="field">
+                <span className="eyebrow">{t('new.group')}</span>
+                <select className="select" value={groupId} onChange={(e) => setPicked(e.target.value)}>
+                  <option value="">{t('new.groupNone')}</option>
+                  {groups.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.name}
+                    </option>
+                  ))}
+                </select>
+                <small className="muted">{groupId ? t('new.groupNote') : t('new.groupNoneNote')}</small>
+              </label>
+            )}
 
             <section>
               <div className="row between">
@@ -251,6 +287,25 @@ export function NewGame() {
                 <button type="button" className="btn btn-dashed" disabled={players.length >= 8} onClick={() => addPlayer('')}>
                   ＋ {t('new.add')}
                 </button>
+                {groupPeople
+                  .filter((r) => !players.some((p) => p.trim().toLowerCase() === r.name.toLowerCase()))
+                  .slice(0, 8)
+                  .map((r) => (
+                    <button
+                      key={'g' + r.key}
+                      type="button"
+                      className="chip"
+                      onClick={() =>
+                        setPlayers((p) => {
+                          const i = p.findIndex((x) => !x.trim());
+                          if (i >= 0) return p.map((x, k) => (k === i ? r.name : x));
+                          return p.length >= 8 ? p : [...p, r.name];
+                        })
+                      }
+                    >
+                      {r.name}
+                    </button>
+                  ))}
                 {recent
                   .filter((r) => !players.some((p) => p.trim().toLowerCase() === r.name.toLowerCase()))
                   .slice(0, 5)

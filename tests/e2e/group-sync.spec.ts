@@ -210,6 +210,43 @@ test('a new group can replace an old one for the people who stay', async ({ brow
   await a.ctx.close();
 });
 
+test('a game goes only to its own group; private games never leave the phone', async ({ browser }) => {
+  const fake = createFakeFirestore();
+  const a = await device(browser, fake);
+  const inviteA = await createGroup(a.page, 'Alpha');
+  await createGroup(a.page, 'Beta');
+  await archiveGame(a.page, { group: 'Alpha' });
+  await archiveGame(a.page, { group: 'Beta' });
+  await archiveGame(a.page, { group: 'No group (private)' });
+  await expect.poll(() => fake.docCount()).toBe(2);
+  await a.page.waitForTimeout(500);
+  expect(fake.docCount()).toBe(2); // the private game stayed home
+
+  // a second phone in Alpha receives exactly one game
+  const b = await device(browser, fake);
+  await b.page.goto(inviteA);
+  await b.page.getByRole('button', { name: 'Join the group' }).click();
+  await expect(b.page.getByRole('heading', { name: 'Groups & players' })).toBeVisible();
+  await expect(b.page.getByRole('link', { name: 'Alpha' })).toContainText('1 game');
+  await b.page.evaluate(() => (location.hash = '#/archive'));
+  await expect(b.page.locator('a.link-card')).toHaveCount(1);
+
+  // the archive on phone A filters by group
+  await a.page.evaluate(() => (location.hash = '#/archive'));
+  await expect(a.page.locator('a.link-card')).toHaveCount(3);
+  await a.page.getByRole('button', { name: 'Private', exact: true }).click();
+  await expect(a.page.locator('a.link-card')).toHaveCount(1);
+  await a.page.getByRole('button', { name: 'Beta', exact: true }).click();
+  await expect(a.page.locator('a.link-card')).toHaveCount(1);
+
+  // an uploaded game cannot be moved
+  await a.page.locator('a.link-card').click();
+  await a.page.getByRole('button', { name: 'Group…' }).click();
+  await expect(a.page.getByText(/cannot be changed or moved/)).toBeVisible();
+  await a.ctx.close();
+  await b.ctx.close();
+});
+
 test('a wrong invite or an invite for a group you are already in is explained', async ({ browser }) => {
   const fake = createFakeFirestore();
   const a = await device(browser, fake);

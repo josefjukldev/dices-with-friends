@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { deleteGroup, getDeviceId, listArchive, listGroups, saveGroup } from '../storage/repo';
+import { deleteGroup, getDeviceId, listArchive, listGroups, saveGame, saveGroup } from '../storage/repo';
 import type { Game, Group } from '../storage/types';
 import type { SyncAdapter } from '../sync/adapter';
 import { MAX_GROUPS, MIN_SYNC_GAP_MS } from '../sync/config';
@@ -8,6 +8,7 @@ import { pushGame, syncGroup } from '../sync/engine';
 import type { SyncReport } from '../sync/engine';
 import { createFirestoreAdapter } from '../sync/firestoreRest';
 import type { Invite } from '../sync/invite';
+import { groupOf, legacyAssignments } from '../sync/share';
 
 export interface GroupOptions {
   autoShare: boolean;
@@ -20,6 +21,8 @@ interface SyncState {
   groups: Group[];
   loaded: boolean;
   busy: Record<string, boolean>;
+  /** Games with no group yet (private). */
+  assignGames: (groupId: string, ids?: string[]) => Promise<number>;
   /** Shown once as a banner after games arrived from a group. */
   notice?: { name: string; n: number };
   load: () => Promise<void>;
@@ -45,7 +48,6 @@ const replace = (groups: Group[], g: Group): Group[] => groups.map((x) => (x.id 
 export const useSync = create<SyncState>((set, get) => {
   const initialGroup = async (base: { id: string; key: string; name: string }, opts: GroupOptions): Promise<Group> => {
     const now = Date.now();
-    const existingIds = opts.shareExisting ? [] : (await listArchive()).map((g) => g.id);
     return {
       id: base.id,
       key: base.key,
@@ -54,7 +56,7 @@ export const useSync = create<SyncState>((set, get) => {
       joinedAt: now,
       autoShare: opts.autoShare,
       includePlace: opts.includePlace,
-      syncedIds: existingIds,
+      syncedIds: [],
       received: 0
     };
   };
@@ -65,12 +67,27 @@ export const useSync = create<SyncState>((set, get) => {
 
     busy: {},
 
-    load: async () => set({ groups: await listGroups(), loaded: true }),
+    load: async () => {
+      const groups = await listGroups();
+      // games from before every game had a group: attach them to the group that holds them (idempotent, uploads nothing)
+      const games = await listArchive();
+      const plan = legacyAssignments(games, groups);
+      for (const g of games) if (plan[g.id]) await saveGame({ ...g, groupId: plan[g.id] });
+      set({ groups, loaded: true });
+    },
+
+    assignGames: async (groupId, ids) => {
+      const known = get().groups;
+      const games = (await listArchive()).filter((g) => !groupOf(g, known) && (!ids || ids.includes(g.id)));
+      for (const g of games) await saveGame({ ...g, groupId });
+      return games.length;
+    },
 
     createGroup: async (name, opts) => {
       if (get().groups.length >= MAX_GROUPS) return 'limit';
       const g = await initialGroup({ ...newGroupCredentials(), name }, opts);
       await saveGroup(g);
+      if (opts.shareExisting) await get().assignGames(g.id);
       set({ groups: [...get().groups, g] });
       void get().syncNow(g.id, true);
       return g;
@@ -81,6 +98,7 @@ export const useSync = create<SyncState>((set, get) => {
       if (get().groups.length >= MAX_GROUPS) return 'limit';
       const g = await initialGroup(invite, opts);
       await saveGroup(g);
+      if (opts.shareExisting) await get().assignGames(g.id);
       set({ groups: [...get().groups, g] });
       void get().syncNow(g.id, true);
       return g;
@@ -123,7 +141,10 @@ export const useSync = create<SyncState>((set, get) => {
     shareGame: async (groupId, game) => {
       const g = get().groups.find((x) => x.id === groupId);
       if (!g) return 'failed';
+      // a game belongs to one group only: a game of another group is never sent here
+      if (game.groupId && game.groupId !== groupId && get().groups.some((x) => x.id === game.groupId)) return 'failed';
       try {
+        if (!game.groupId) await saveGame({ ...game, groupId });
         await pushGame(g, game, getAdapter(), await getDeviceId());
         const next = { ...g, syncedIds: [...new Set([...g.syncedIds, game.id])], gameIds: [...new Set([...(g.gameIds ?? []), game.id])] };
         await saveGroup(next);

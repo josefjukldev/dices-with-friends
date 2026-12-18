@@ -3,6 +3,8 @@ import { BottomNav, PlayerBadge, Sheet } from '../components';
 import { Gingerbread, MascotNote } from '../xmas/Mascot';
 import { useChristmas } from '../xmas/useChristmas';
 import { ImportPreview } from './ImportPreview';
+import { GroupFilter, matchesGroup } from './GroupFilter';
+import { useSync } from '../../state/syncStore';
 import { decodePayload, payloadFromLink } from '../../storage/bundle';
 import { findDuplicateHints } from '../../review/crossGame';
 import { navigate } from '../router';
@@ -18,6 +20,8 @@ export function Archive() {
   const [all, setAll] = useState<Game[]>([]);
   const [q, setQ] = useState('');
   const [who, setWho] = useState('');
+  const [grp, setGrp] = useState('');
+  const groups = useSync((s) => s.groups);
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [loaded, setLoaded] = useState(false);
@@ -36,6 +40,7 @@ export function Archive() {
   const hints = findDuplicateHints(all);
   const nameOfGame = (id: string) => all.find((x) => x.id === id)?.name ?? '';
   const games = all
+    .filter((g) => matchesGroup(g, grp, groups))
     .filter((g) => !who || g.players.some((p) => p.name === who))
     .filter((g) => !term || g.name.toLowerCase().includes(term) || g.players.some((p) => p.name.toLowerCase().includes(term)))
     .filter((g) => g.createdAt >= fromMs && g.createdAt < toMs);
@@ -58,6 +63,7 @@ export function Archive() {
               <span className="sr-only">{t('archive.search')}</span>
               <input type="search" placeholder={t('archive.search')} value={q} onChange={(e) => setQ(e.target.value)} />
             </label>
+            <GroupFilter value={grp} onChange={setGrp} />
             <div className="row gap wrap" role="group" aria-label={t('archive.filter')}>
               <button type="button" className={'chip' + (!who ? ' on' : '')} aria-pressed={!who} onClick={() => setWho('')}>
                 {t('archive.all')}

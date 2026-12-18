@@ -3,6 +3,7 @@ import { MascotNote } from '../xmas/Mascot';
 import { BackButton, ConfirmDialog, Segmented, Sheet, Switch } from '../components';
 import { PeopleTab, PersonSheet } from './People';
 import { buildPeople, inGroup } from '../../review/people';
+import { groupOf } from '../../sync/share';
 import { useSettings } from '../../state/settingsStore';
 import { useSync } from '../../state/syncStore';
 import type { GroupOptions } from '../../state/syncStore';
@@ -27,7 +28,8 @@ function useArchiveCount(): number {
   return n;
 }
 
-export function useArchive(): Game[] | null {
+/** The archive, read again whenever `refresh` changes (a sync finished, games arrived). */
+export function useArchive(refresh = ''): Game[] | null {
   const [games, setGames] = useState<Game[] | null>(null);
   useEffect(() => {
     let alive = true;
@@ -35,7 +37,7 @@ export function useArchive(): Game[] | null {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [refresh]);
   return games;
 }
 
@@ -57,11 +59,13 @@ function GroupsHome() {
   const t = useT();
   const f = useFmt();
   const { groups, busy, loaded } = useSync();
-  const games = useArchive();
+  const games = useArchive(groups.map((g) => `${g.lastSyncAt}${g.received}`).join());
   const aliases = useSettings((s) => s.settings.nameAliases) ?? {};
   const [tab, setTab] = useState<'groups' | 'players'>('groups');
   const [sheet, setSheet] = useState<'create' | 'join' | null>(null);
   const [invite, setInvite] = useState<Group | null>(null);
+  const [assigning, setAssigning] = useState(false);
+  const privateCount = games ? games.filter((g) => !groupOf(g, groups)).length : 0;
 
   const status = (g: Group): string => {
     if (busy[g.id]) return t('groups.syncing');
@@ -96,6 +100,14 @@ function GroupsHome() {
               </>
             )}
             {groups.some((g) => g.lastError) && <MascotNote mood="sick" size={84} />}
+            {groups.length > 0 && privateCount > 0 && (
+              <div className="card col">
+                <small className="muted">{t('groups.privateGames', { n: privateCount })}</small>
+                <button type="button" className="btn btn-outline" onClick={() => setAssigning(true)}>
+                  {t('groups.assign')}
+                </button>
+              </div>
+            )}
             <div className="list">
               {groups.map((g) => {
                 const people = games ? buildPeople(games, aliases, groups, g.id) : [];
@@ -141,7 +153,45 @@ function GroupsHome() {
       )}
       {sheet === 'join' && <JoinPasteSheet onClose={() => setSheet(null)} />}
       {invite && <InviteSheet group={invite} onClose={() => setInvite(null)} />}
+      {assigning && <AssignSheet groups={groups} count={privateCount} onClose={() => setAssigning(false)} />}
     </div>
+  );
+}
+
+function AssignSheet({ groups, count, onClose }: { groups: Group[]; count: number; onClose: () => void }) {
+  const t = useT();
+  const assign = useSync((s) => s.assignGames);
+  const [id, setId] = useState(groups[0]?.id ?? '');
+  const [done, setDone] = useState<number | null>(null);
+  return (
+    <Sheet title={t('groups.assign')} onClose={onClose}>
+      <p className="muted body-text">{t('groups.assignBody', { n: count })}</p>
+      <label className="field">
+        <span className="eyebrow">{t('new.group')}</span>
+        <select className="select" value={id} onChange={(e) => setId(e.target.value)}>
+          {groups.map((g) => (
+            <option key={g.id} value={g.id}>
+              {g.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      {done !== null && (
+        <p role="status" className="muted">
+          {t('groups.assigned', { n: done })}
+        </p>
+      )}
+      <button
+        type="button"
+        className="btn btn-primary"
+        disabled={!id || done !== null}
+        onClick={async () => {
+          setDone(await assign(id));
+        }}
+      >
+        {t('groups.assignConfirm')}
+      </button>
+    </Sheet>
   );
 }
 
@@ -149,7 +199,7 @@ function GroupDetail({ group }: { group: Group }) {
   const t = useT();
   const f = useFmt();
   const { groups, busy, syncNow, updateGroup, leaveGroup } = useSync();
-  const games = useArchive();
+  const games = useArchive(`${group.lastSyncAt}${group.received}`);
   const aliases = useSettings((s) => s.settings.nameAliases) ?? {};
   const [sheet, setSheet] = useState<'invite' | 'rename' | 'rotate' | null>(null);
   const [newInvite, setNewInvite] = useState<Group | null>(null);
