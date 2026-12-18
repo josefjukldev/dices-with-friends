@@ -8,13 +8,14 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'prompt',
-      includeAssets: ['icon.svg'],
+      includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Dices with Friends',
         short_name: 'Dices',
         description: 'Farkle scorekeeper for the table. Works offline.',
         lang: 'en',
         display: 'standalone',
+        id: './',
         start_url: './',
         scope: './',
         background_color: '#1D2145',
