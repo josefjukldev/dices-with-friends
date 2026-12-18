@@ -207,4 +207,53 @@ describe('managed groups', () => {
     const ada = (await syncGroup(after, adapter)).group;
     expect(ada.role).toBe('member');
   });
+
+  it('the reducer applies the whole life cycle and ignores what breaks a rule', () => {
+    const A = 'ADMIN';
+    let seq = 0;
+    const person = (n: string) => ({ memberId: n, signPub: 'S' + n, dhPub: 'D' + n, name: n });
+    const op = (t: OpBody['t'], d: Record<string, unknown>): OpBody => ({ t, by: A, seq: ++seq, ts: 1000 + seq, d });
+    // a rejected operation does not advance the counter: the next valid one reuses its number
+    const bad = (t: OpBody['t'], d: Record<string, unknown>): OpBody => ({ t, by: A, seq: seq + 1, ts: 0, d });
+    const ops: OpBody[] = [
+      bad('rotate', { epoch: 2 }), // wrong epoch
+      op('rotate', { epoch: 1, memberId: 'a', name: 'Ada', dhPub: 'DA' }),
+      op('invite', { inviteId: 'i1', label: 'Bob' }),
+      op('invite', { inviteId: 'i2', label: 'Cy' }),
+      op('invite', { inviteId: 'i3', label: 'Di' }),
+      op('revoke', { inviteId: 'i2' }),
+      op('decline', { inviteId: 'i3' }),
+      bad('decline', { inviteId: 'i3' }), // already closed
+      op('approve', { inviteId: 'i1', ...person('b') }),
+      op('deactivate', { memberId: 'b', epoch: 2 }),
+      op('activate', { memberId: 'b' }),
+      bad('activate', { memberId: 'b' }), // not deactivated any more
+      op('remove', { memberId: 'b', epoch: 3 }),
+      bad('remove', { memberId: 'b', epoch: 4 }), // already removed
+      bad('transfer', { newAdminPub: 'nobody' }), // not a member
+      bad('bogus' as OpBody['t'], {})
+    ];
+    const r = reduceRoster(A, ops);
+    expect(r.members.b.state).toBe('removed');
+    expect(r.invites.i2.state).toBe('revoked');
+    expect(r.invites.i3.state).toBe('declined');
+    expect(r.epoch).toBe(3);
+    expect(r.admin).toBe(A);
+  });
+
+  it('a member can announce leaving; the admin cannot', () => {
+    const A = 'ADMIN';
+    const ops: OpBody[] = [
+      { t: 'rotate', by: A, seq: 1, ts: 1, d: { epoch: 1, memberId: 'a', name: 'Ada', dhPub: 'DA' } },
+      { t: 'invite', by: A, seq: 2, ts: 2, d: { inviteId: 'i1', label: 'Bob' } },
+      { t: 'approve', by: A, seq: 3, ts: 3, d: { inviteId: 'i1', memberId: 'b', signPub: 'SB', dhPub: 'DB', name: 'Bob' } },
+      { t: 'leave', by: 'SB', seq: 0, ts: 50, d: {} },
+      { t: 'leave', by: A, seq: 0, ts: 60, d: {} },
+      { t: 'leave', by: 'stranger', seq: 0, ts: 70, d: {} },
+      { t: 'rotate', by: 'someone-else', seq: 4, ts: 4, d: { epoch: 2 } }
+    ];
+    const r = reduceRoster(A, ops);
+    expect(r.members.b).toMatchObject({ state: 'left', cutAt: 50 });
+    expect(r.members.a.state).toBe('member');
+  });
 });
