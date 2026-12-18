@@ -1,23 +1,50 @@
-// Rules for the Phase 2 group archive (v2: strict id formats, 30 KB cap) (see docs/proposals/phase2-group-archive-firestore.md).
-// Documents are create-only; contents are ciphertext. To be validated in the spike before real use.
+// Rules for the group archive incl. managed groups (published; see docs/proposals/phase2-group-archive-firestore.md).
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // One encrypted game per document. Anyone who knows the (unguessable) group id can read and add.
+    // Games: unchanged, plus an optional epoch number `e` (the group key generation that encrypted the game).
     match /groups/{groupId}/games/{gameId} {
       allow get, list: if true;
       allow create: if groupId.matches('[A-Za-z0-9_-]{22}')
         && gameId.matches('[A-Za-z0-9-]{8,40}')
-        && request.resource.data.keys().hasOnly(['v', 'iv', 'ct', 'createdAt'])
-        && request.resource.data.v == 1
+        && request.resource.data.keys().hasOnly(['v', 'e', 'iv', 'ct', 'createdAt'])
+        && request.resource.data.v in [1, 2]
+        && (!('e' in request.resource.data) || (request.resource.data.e is int && request.resource.data.e >= 0 && request.resource.data.e <= 1000))
         && request.resource.data.iv is string && request.resource.data.iv.size() == 16
         && request.resource.data.ct is string && request.resource.data.ct.size() <= 30000
         && request.resource.data.createdAt == request.time;
       allow update, delete: if false;
     }
 
-    // Optional "remove for everyone" markers (FR-617).
+    // Pins the admin public key of a managed group. One document, id "root", created once.
+    match /groups/{groupId}/meta/{docId} {
+      allow get, list: if true;
+      allow create: if groupId.matches('[A-Za-z0-9_-]{22}')
+        && docId == 'root'
+        && request.resource.data.keys().hasOnly(['v', 'adminPub', 'createdAt'])
+        && request.resource.data.v == 2
+        && request.resource.data.adminPub is string && request.resource.data.adminPub.size() <= 200
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // Roster log, joiners' claims and wrapped keys. The id prefix says which kind; ids are unique, so a claim
+    // (id = invite id) can be created once: the first claim wins.
+    match /groups/{groupId}/ops/{opId} {
+      allow get, list: if true;
+      allow create: if groupId.matches('[A-Za-z0-9_-]{22}')
+        && opId.matches('(log|key|claim)-[A-Za-z0-9_-]{8,80}')
+        && request.resource.data.keys().hasOnly(['v', 'e', 'iv', 'ct', 'createdAt'])
+        && request.resource.data.v == 2
+        && request.resource.data.e is int && request.resource.data.e >= 0 && request.resource.data.e <= 1000
+        && request.resource.data.iv is string && request.resource.data.iv.size() == 16
+        && request.resource.data.ct is string && request.resource.data.ct.size() <= 4000
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // The old "removed" markers (FR-617, not used) stay as they are.
     match /groups/{groupId}/removed/{gameId} {
       allow get, list: if true;
       allow create: if groupId.matches('[A-Za-z0-9_-]{22}')
@@ -29,7 +56,5 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time;
       allow update, delete: if false;
     }
-
-    // Everything else is denied by default (including listing /groups).
   }
 }

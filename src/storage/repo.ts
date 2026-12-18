@@ -1,6 +1,6 @@
 import { db } from './db';
 import { DEFAULT_SETTINGS } from './types';
-import type { Game, Group, Player, Preset, Settings, Turn } from './types';
+import type { Game, Group, Identity, Player, Preset, Settings, Turn } from './types';
 import type { GameResult } from './types';
 import type { GameReview } from '../review/types';
 
@@ -117,8 +117,16 @@ export async function savePreset(p: Preset): Promise<void> {
 }
 
 export async function resetAll(): Promise<void> {
-  await db.transaction('rw', [db.games, db.turns, db.players, db.presets, db.settings, db.groups], async () => {
-    await Promise.all([db.games.clear(), db.turns.clear(), db.players.clear(), db.presets.clear(), db.settings.clear(), db.groups.clear()]);
+  await db.transaction('rw', [db.games, db.turns, db.players, db.presets, db.settings, db.groups, db.identity], async () => {
+    await Promise.all([
+      db.games.clear(),
+      db.turns.clear(),
+      db.players.clear(),
+      db.presets.clear(),
+      db.settings.clear(),
+      db.groups.clear(),
+      db.identity.clear()
+    ]);
   });
 }
 
@@ -129,6 +137,14 @@ export async function getDeviceId(): Promise<string> {
   const deviceId = crypto.randomUUID();
   await saveSettings({ ...s, deviceId });
   return deviceId;
+}
+
+export async function getIdentity(): Promise<Identity | undefined> {
+  return db.identity.get('me');
+}
+
+export async function saveIdentity(i: Identity): Promise<void> {
+  await db.identity.put(i);
 }
 
 export async function listGroups(): Promise<Group[]> {

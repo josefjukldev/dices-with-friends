@@ -2,10 +2,11 @@ import { buildBundle, importBundle } from '../storage/bundle';
 import { getDeviceId, getTurns, listArchive } from '../storage/repo';
 import type { Game, Group } from '../storage/types';
 import { SyncError } from './adapter';
-import type { SyncAdapter, SyncErrorKind } from './adapter';
+import type { RemoteDoc, SyncAdapter, SyncErrorKind } from './adapter';
 import { CURSOR_OVERLAP_MS, MAX_CT_CHARS, MAX_PUSH_PER_RUN, MAX_UNREADABLE_TRIES } from './config';
 import { isGroupGame } from './share';
 import { decryptGame, encryptGame, packText, unpackText } from './crypto';
+import { isManaged, managedCodec, refreshManaged } from './managed';
 
 export interface SyncReport {
   pushed: number;
@@ -14,13 +15,35 @@ export interface SyncReport {
   error?: SyncErrorKind;
 }
 
+class SkipGames extends Error {}
+
+/** How a group's games are encrypted: one shared key (open group) or the newest epoch key with a signature (managed). */
+export interface Codec {
+  /** Key epoch written to the document (managed groups only). */
+  epoch?: number;
+  seal(gameId: string, text: string): Promise<{ iv: string; ct: string }>;
+  open(doc: RemoteDoc): Promise<string>;
+}
+
+const openCodec = (group: Group): Codec => ({
+  seal: async (gameId, text) => encryptGame(group, gameId, await packText(text)),
+  open: async (d) => unpackText(await decryptGame(group, d.id, d.iv, d.ct))
+});
+
+/** The codec for a group, or undefined when this phone cannot read or write it. */
+export async function codecFor(group: Group): Promise<Codec | undefined> {
+  return isManaged(group) ? managedCodec(group) : openCodec(group);
+}
+
 /** Encrypts one game for a group and uploads it. Idempotent: an existing id counts as done. */
-export async function pushGame(group: Group, game: Game, adapter: SyncAdapter, deviceId: string): Promise<void> {
+export async function pushGame(group: Group, game: Game, adapter: SyncAdapter, deviceId: string, codec?: Codec): Promise<void> {
+  const c = codec ?? (await codecFor(group));
+  if (!c) throw new SyncError('denied');
   const turns = await getTurns(game.id);
   const bundle = buildBundle(game, turns, { includePlace: group.includePlace, compact: true, deviceId });
-  const { iv, ct } = await encryptGame(group, game.id, await packText(JSON.stringify(bundle)));
+  const { iv, ct } = await c.seal(game.id, JSON.stringify(bundle));
   if (ct.length > MAX_CT_CHARS) throw new SyncError('toolarge');
-  await adapter.push(group.id, { id: game.id, iv, ct });
+  await adapter.push(group.id, { id: game.id, iv, ct, ...(c.epoch !== undefined ? { e: c.epoch } : {}) });
 }
 
 /**
@@ -36,12 +59,21 @@ export async function syncGroup(group: Group, adapter: SyncAdapter, now = Date.n
   let indexed = group.indexed === true;
   // a group not indexed yet is read from the start once, to learn which games it already holds
   let cursor = group.cursor;
+  let cur = group;
   const fail = (e: unknown) => {
     const kind = e instanceof SyncError ? e.kind : 'unexpected';
     // a real fault (network, quota, refusal) outranks a single oversize game
     if (!report.error || report.error === 'toolarge') report.error = kind;
   };
   try {
+    let codec: Codec | undefined = openCodec(group);
+    if (isManaged(group)) {
+      // roster, keys and my role first; games only when this phone is an active member with the newest key
+      const r = await refreshManaged(group, adapter);
+      cur = r.group;
+      codec = r.canSync ? await managedCodec(cur) : undefined;
+    }
+    if (!codec) throw new SkipGames();
     const games = await listArchive();
     const have = new Set(games.map((g) => g.id));
     const deviceId = await getDeviceId();
@@ -52,7 +84,7 @@ export async function syncGroup(group: Group, adapter: SyncAdapter, now = Date.n
         .sort((a, b) => a.createdAt - b.createdAt);
       for (const g of todo.slice(0, MAX_PUSH_PER_RUN)) {
         try {
-          await pushGame(group, g, adapter, deviceId);
+          await pushGame(cur, g, adapter, deviceId, codec);
           synced.add(g.id);
           inGroup.add(g.id);
           report.pushed++;
@@ -81,7 +113,7 @@ export async function syncGroup(group: Group, adapter: SyncAdapter, now = Date.n
         continue;
       }
       try {
-        const text = await unpackText(await decryptGame(group, d.id, d.iv, d.ct));
+        const text = await codec.open(d);
         const inner = JSON.parse(text) as { games?: { id?: string }[] };
         if (inner.games?.[0]?.id !== d.id) throw new Error('id-mismatch');
         const added = await importBundle(text, now, group.id);
@@ -110,12 +142,12 @@ export async function syncGroup(group: Group, adapter: SyncAdapter, now = Date.n
       cursor = new Date(next).toISOString();
     }
   } catch (e) {
-    fail(e);
+    if (!(e instanceof SkipGames)) fail(e);
   }
   return {
     report,
     group: {
-      ...group,
+      ...cur,
       syncedIds: [...synced],
       gameIds: [...inGroup],
       indexed,

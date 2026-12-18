@@ -225,3 +225,11 @@ Specification: the published "Dices with Friends: audit and fix specification". 
 - Players in a group (`buildPeople`, `inGroup`) use `groupId` when set.
 - Tests: `tests/unit/share.test.ts`, sync "games never mix between groups", e2e "a game goes only to its own group".
 - [ ] Real phone: two groups, one game in each and one private; check the second phone only gets its group's game.
+
+## Release 2: members and admin (managed groups)
+- New groups are managed by default (switch in the Create sheet). Identity keys live in Dexie table `identity` (storage v3). Protocol: `src/sync/identity.ts` (keys, signatures, epoch wrapping), `src/sync/roster.ts` (pure reducer of admin-signed ops), `src/sync/managed.ts` (invite, claim, approve, cut-off, activate, transfer, refresh, codec), UI in `Members.tsx`, `Join.tsx`, `Groups.tsx`.
+- Firestore: `meta/root` is create-once, `ops` holds `log-`, `key-` and `claim-` documents (create-only; the first `claim-<inviteId>` wins, so invites are single-use). Rules in `firebase/firestore.rules` were published and checked with 26 live REST calls.
+- Open groups stay as they were; "Upgrade to a managed group" creates a new managed group and moves the games.
+- Not built: admin key export and import with a passphrase (a lost admin phone means a new group), quota backoff for ops.
+- Tests: `tests/unit/managed.test.ts` (enrol, single-use invites, removal and forged late games, deactivate/activate, transfer, reducer), e2e `managed-group.spec.ts` (invite, claim, approve, game, remove, axe).
+- [ ] Real phones: create a managed group on phone A, invite B, approve, play a game, remove B; check B no longer receives games.
