@@ -15,8 +15,9 @@ export interface PersonRow {
 export type Aliases = Record<string, string>;
 type GroupRef = Pick<Group, 'id' | 'gameIds'>;
 
-/** True when the game is known to belong to the group (received from it, or sent to / seen in it). */
+/** True when the game belongs to the group: assigned to it, or (older games) received from or sent to it. */
 export function inGroup(game: Game, group: GroupRef): boolean {
+  if (game.groupId) return game.groupId === group.id; // a game belongs to its own group only
   return game.origin?.groupId === group.id || (group.gameIds ?? []).includes(game.id);
 }
 

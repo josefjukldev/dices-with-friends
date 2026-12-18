@@ -7,20 +7,33 @@ import { listArchive } from '../../storage/repo';
 import { useT } from '../../i18n';
 import { useSettings } from '../../state/settingsStore';
 import { useFmt } from '../format';
+import { GroupFilter, matchesGroup } from './GroupFilter';
+import { useSync } from '../../state/syncStore';
 
 export function Stats() {
   const t = useT();
   const f = useFmt();
   const aliases = useSettings((s) => s.settings.nameAliases);
   const [rows, setRows] = useState<PlayerTotals[] | null>(null);
+  const [grp, setGrp] = useState('');
+  const groups = useSync((s) => s.groups);
 
   useEffect(() => {
     let alive = true;
-    listArchive().then((g) => alive && setRows(aggregatePlayers(g, aliases ?? {})));
+    listArchive().then(
+      (g) =>
+        alive &&
+        setRows(
+          aggregatePlayers(
+            g.filter((x) => matchesGroup(x, grp, groups)),
+            aliases ?? {}
+          )
+        )
+    );
     return () => {
       alive = false;
     };
-  }, [aliases]);
+  }, [aliases, grp, groups]);
 
   return (
     <div className="screen">
@@ -29,6 +42,7 @@ export function Stats() {
         <h1>{t('stats.title')}</h1>
       </header>
       <main className="content" tabIndex={0}>
+        <GroupFilter value={grp} onChange={setGrp} />
         {rows && rows.length === 0 && (
           <>
             <MascotNote mood="lounge" />

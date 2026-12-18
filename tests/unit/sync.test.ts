@@ -18,8 +18,10 @@ let n = 0;
 const device = () => swapDatabase(new FarkleDb('sync-' + n++));
 beforeEach(() => device());
 
+const GID = 'T'.repeat(22);
 const mkGroup = (over: Partial<Group> = {}): Group => ({
   ...newGroupCredentials(),
+  id: GID,
   name: 'Friday group',
   createdAt: 1,
   joinedAt: 1,
@@ -30,8 +32,9 @@ const mkGroup = (over: Partial<Group> = {}): Group => ({
   ...over
 });
 
-async function saveArchived(id: string, at: number) {
-  const { game, turns } = archivedFixture(id, ['Ann', 'Bob'], 4, at);
+async function saveArchived(id: string, at: number, groupId: string | null = GID) {
+  const { game: base, turns } = archivedFixture(id, ['Ann', 'Bob'], 4, at);
+  const game = { ...base, groupId: groupId ?? undefined };
   await repo.saveGame(game);
   for (const t of turns) await repo.appendTurn(game, { ...t, id: id + t.id });
   return game;
@@ -195,7 +198,8 @@ describe('sync engine across two devices', () => {
     expect(a.games[0].placeLabel).toBeUndefined();
     expect(a.games[0].location).toBeUndefined();
     expect(a.turns.every((t: { steps: unknown[] }) => t.steps.length === 0)).toBe(true);
-    const on = mkGroup({ includePlace: true });
+    const on = mkGroup({ includePlace: true, id: 'U'.repeat(22) });
+    await repo.saveGame({ ...(await repo.getGame('g1'))!, groupId: on.id });
     await syncGroup(on, cloud);
     const b = await read(on, 'g1');
     expect(b.games[0].placeLabel).toBe('Pub Na Rohu');
@@ -371,5 +375,22 @@ describe('group game index', () => {
     };
     const r = await syncGroup(mkGroup({ autoShare: false }), failing);
     expect(r.group.indexed).toBeFalsy();
+  });
+});
+
+describe('games never mix between groups', () => {
+  it('uploads a game only to its own group; private games stay home; a bundle cannot choose a group', async () => {
+    const adapter = createMemoryAdapter();
+    await saveArchived('only-a', 1000, 'GA');
+    await saveArchived('only-b', 2000, 'GB');
+    const p = await saveArchived('private', 3000, null);
+    const ga = mkGroup({ id: 'GA', name: 'A' });
+    const gb = mkGroup({ id: 'GB', name: 'B' });
+    await syncGroup({ ...ga, ...newGroupCredentials(), id: 'GA' }, adapter);
+    const ra = await syncGroup({ ...gb, ...newGroupCredentials(), id: 'GB' }, adapter);
+    expect(ra.report.pushed).toBe(1);
+    expect((await adapter.pull('GA')).map((d) => d.id)).toEqual(['only-a']);
+    expect((await adapter.pull('GB')).map((d) => d.id)).toEqual(['only-b']);
+    expect(p.groupId).toBeUndefined();
   });
 });

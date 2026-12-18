@@ -86,18 +86,20 @@ export function SendDialog({ game, onClose }: { game: Game; onClose: () => void 
       {groups.length > 0 && (
         <div className="stack">
           <span className="eyebrow">{t('send.toGroup')}</span>
-          {groups.map((g) => (
-            <button
-              key={g.id}
-              type="button"
-              className="btn btn-outline"
-              onClick={async () =>
-                setMsg((await shareGame(g.id, game)) === 'ok' ? t('send.groupDone', { name: g.name }) : t('send.groupFailed'))
-              }
-            >
-              {t('send.addToGroup', { name: g.name })}
-            </button>
-          ))}
+          {groups
+            .filter((g) => !game.groupId || game.groupId === g.id || !groups.some((x) => x.id === game.groupId))
+            .map((g) => (
+              <button
+                key={g.id}
+                type="button"
+                className="btn btn-outline"
+                onClick={async () =>
+                  setMsg((await shareGame(g.id, game)) === 'ok' ? t('send.groupDone', { name: g.name }) : t('send.groupFailed'))
+                }
+              >
+                {t('send.addToGroup', { name: g.name })}
+              </button>
+            ))}
         </div>
       )}
       <div className="stack">

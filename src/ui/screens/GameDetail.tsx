@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { BackButton, ConfirmDialog, PlayerBadge, Segmented, Sheet } from '../components';
-import { deleteArchived, getGame, getTurns, renameGame } from '../../storage/repo';
+import { deleteArchived, getGame, getTurns, renameGame, saveGame } from '../../storage/repo';
+import { useSync } from '../../state/syncStore';
+import { canChangeGroup, groupOf } from '../../sync/share';
 import type { Game, Turn } from '../../storage/types';
 import type { GameReview } from '../../review/types';
 import { translate, useT } from '../../i18n';
@@ -29,9 +31,14 @@ export function GameDetail({ id, fresh = false }: { id: string; fresh?: boolean 
   const [game, setGame] = useState<Game | undefined | null>(undefined);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [tab, setTab] = useState<'overview' | 'players' | 'log' | 'chart'>('overview');
-  const [sheet, setSheet] = useState<'share' | 'send' | 'rename' | 'delete' | null>(null);
+  const [sheet, setSheet] = useState<'share' | 'send' | 'rename' | 'delete' | 'group' | null>(null);
   const [promptSeen, setPromptSeen] = useState(false);
   const [name, setName] = useState('');
+  const { groups, loaded: groupsLoaded, load: loadGroups } = useSync();
+  const [pick, setPick] = useState('');
+  useEffect(() => {
+    if (!groupsLoaded) void loadGroups();
+  }, [groupsLoaded, loadGroups]);
 
   const [version, setVersion] = useState(0);
   useEffect(() => {
@@ -85,6 +92,9 @@ export function GameDetail({ id, fresh = false }: { id: string; fresh?: boolean 
             {f.date(game.createdAt)}
             {game.placeLabel ? ` · ${game.placeLabel}` : ''}
             {game.origin ? ` · ${t('detail.shared')}` : ''}
+            {groups.length > 0 || game.groupId
+              ? ` · ${groups.find((x) => x.id === groupOf(game, groups))?.name ?? t('group.private')}`
+              : ''}
           </small>
         </span>
       </header>
@@ -116,6 +126,18 @@ export function GameDetail({ id, fresh = false }: { id: string; fresh?: boolean 
         <button type="button" className="btn btn-outline" onClick={() => setSheet('share')}>
           {t('detail.share')}
         </button>
+        {groups.length > 0 && (
+          <button
+            type="button"
+            className="btn btn-outline"
+            onClick={() => {
+              setPick(groupOf(game, groups) ?? '');
+              setSheet('group');
+            }}
+          >
+            {t('group.change')}
+          </button>
+        )}
         <button type="button" className="btn btn-outline" onClick={() => setSheet('rename')}>
           {t('detail.rename')}
         </button>
@@ -244,6 +266,39 @@ export function GameDetail({ id, fresh = false }: { id: string; fresh?: boolean 
           >
             {t('common.save')}
           </button>
+        </Sheet>
+      )}
+      {sheet === 'group' && (
+        <Sheet title={t('group.change')} onClose={() => setSheet(null)}>
+          {canChangeGroup(game, groups) ? (
+            <>
+              <p className="muted body-text">{t('group.changeIntro')}</p>
+              <label className="field">
+                <span className="eyebrow">{t('new.group')}</span>
+                <select className="select" value={pick} onChange={(e) => setPick(e.target.value)}>
+                  <option value="">{t('new.groupNone')}</option>
+                  {groups.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={async () => {
+                  await saveGame({ ...game, groupId: pick || undefined });
+                  setSheet(null);
+                  setVersion((v) => v + 1);
+                }}
+              >
+                {t('common.save')}
+              </button>
+            </>
+          ) : (
+            <p className="muted body-text">{t('group.locked')}</p>
+          )}
         </Sheet>
       )}
       {sheet === 'delete' && (

@@ -79,6 +79,8 @@ export interface Game {
   activeTurn?: ActiveTurnState;
   result?: GameResult;
   review?: GameReview;
+  /** The group this game is played in and shared with. Absent: private, never uploaded. */
+  groupId?: string;
   /** Set when the game was imported from another device ("shared by a friend"). */
   origin?: { deviceId: string; importedAt: number; groupId?: string };
 }
@@ -141,6 +143,8 @@ export interface Settings {
   lastPlayerIds: Id[];
   /** Random id of this install; sent along with shared games, never personal data. */
   deviceId?: string;
+  /** The group chosen for the last new game. */
+  lastGroupId?: string;
   /** Alias (lower case) -> display name it should be counted as in statistics. */
   nameAliases?: Record<string, string>;
   /** When the archive was last exported to a file. */

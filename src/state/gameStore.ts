@@ -17,6 +17,8 @@ export interface NewGameInput {
   end: EndCondition;
   placeLabel?: string;
   location?: Game['location'];
+  /** The group the game is played in; absent means private. */
+  groupId?: string;
 }
 
 export interface StepInput {
@@ -161,6 +163,7 @@ export const useGame = create<GameStore>((set, get) => {
         timezoneOffsetMin: -new Date().getTimezoneOffset(),
         location: input.location,
         placeLabel: input.placeLabel?.trim() || undefined,
+        groupId: input.groupId,
         players,
         rules: input.rules,
         endCondition: input.end,
@@ -179,9 +182,12 @@ export const useGame = create<GameStore>((set, get) => {
         if (old && old.status !== 'archived') await repo.forgetGame(old.id);
         await repo.saveGame(game);
         for (const p of players) await repo.upsertPlayer({ id: p.playerId, name: p.name, colour: p.colour, lastUsedAt: now });
-        await useSettings
-          .getState()
-          .update({ lastEndCondition: input.end, lastPlayerIds: players.map((p) => p.playerId), defaultPresetId: input.rules.id });
+        await useSettings.getState().update({
+          lastEndCondition: input.end,
+          lastPlayerIds: players.map((p) => p.playerId),
+          defaultPresetId: input.rules.id,
+          lastGroupId: input.groupId ?? ''
+        });
       } catch (e) {
         set({ error: { message: e instanceof Error ? e.message : 'storage', retry: async () => void (await get().createGame(input)) } });
         return false;
@@ -201,7 +207,8 @@ export const useGame = create<GameStore>((set, get) => {
         players: rotated.map((p) => ({ name: p.name, colour: p.colour })),
         rules: g.rules,
         end: g.endCondition,
-        placeLabel: g.placeLabel
+        placeLabel: g.placeLabel,
+        groupId: g.groupId
       };
     },
 

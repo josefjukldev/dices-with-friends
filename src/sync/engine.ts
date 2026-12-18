@@ -4,6 +4,7 @@ import type { Game, Group } from '../storage/types';
 import { SyncError } from './adapter';
 import type { SyncAdapter, SyncErrorKind } from './adapter';
 import { CURSOR_OVERLAP_MS, MAX_CT_CHARS, MAX_PUSH_PER_RUN, MAX_UNREADABLE_TRIES } from './config';
+import { isGroupGame } from './share';
 import { decryptGame, encryptGame, packText, unpackText } from './crypto';
 
 export interface SyncReport {
@@ -47,7 +48,7 @@ export async function syncGroup(group: Group, adapter: SyncAdapter, now = Date.n
 
     if (group.autoShare) {
       const todo = games
-        .filter((g) => !synced.has(g.id) && !tooLarge.has(g.id) && g.origin?.groupId !== group.id)
+        .filter((g) => isGroupGame(g, group.id) && !synced.has(g.id) && !tooLarge.has(g.id))
         .sort((a, b) => a.createdAt - b.createdAt);
       for (const g of todo.slice(0, MAX_PUSH_PER_RUN)) {
         try {
