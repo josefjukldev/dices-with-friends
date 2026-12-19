@@ -478,6 +478,7 @@ export const en: Record<string, string> = {
   'archive.all': 'All',
   'archive.from': 'From',
   'archive.to': 'To',
+  'archive.pick': 'Pick a game to see its review here.',
   'archive.empty': 'No archived games yet. Finish a game and archive it.',
   'archive.noMatch': 'No games match. Try a different name or player.',
 

@@ -2,6 +2,19 @@ import { useEffect, useRef, useState } from 'react';
 import { remainingMs } from '../state/gameModel';
 import type { Game } from '../storage/types';
 
+/** True while the viewport matches a media query (updates live). */
+export function useMedia(query: string): boolean {
+  const [on, setOn] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(query);
+    const update = () => setOn(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, [query]);
+  return on;
+}
+
 export function useNow(ms = 1000): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {

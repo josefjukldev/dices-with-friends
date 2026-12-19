@@ -13,7 +13,7 @@ import type { Game } from '../../storage/types';
 import { useT } from '../../i18n';
 import { useFmt } from '../format';
 
-export function Archive() {
+export function Archive({ selectedId }: { selectedId?: string } = {}) {
   const christmas = useChristmas();
   const t = useT();
   const f = useFmt();
@@ -108,7 +108,12 @@ export function Archive() {
           {games.map((g) => {
             const w = g.players.find((p) => p.playerId === g.result?.winnerIds[0]);
             return (
-              <a key={g.id} href={`#/game/${g.id}`} className="card row gap link-card">
+              <a
+                key={g.id}
+                href={`#/game/${g.id}`}
+                className={'card row gap link-card' + (g.id === selectedId ? ' selected' : '')}
+                aria-current={g.id === selectedId ? 'true' : undefined}
+              >
                 {w && <PlayerBadge name={w.name} seat={w.seat} colour={w.colour} size={44} />}
                 <span className="grow col">
                   <strong>{g.name}</strong>
