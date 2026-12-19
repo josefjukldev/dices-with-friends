@@ -3,10 +3,13 @@ import { getDeviceId, getTurns, listArchive } from '../storage/repo';
 import type { Game, Group } from '../storage/types';
 import { SyncError } from './adapter';
 import type { RemoteDoc, SyncAdapter, SyncErrorKind } from './adapter';
-import { CURSOR_OVERLAP_MS, MAX_CT_CHARS, MAX_PUSH_PER_RUN, MAX_UNREADABLE_TRIES } from './config';
+import { CURSOR_OVERLAP_MS, MAX_CT_CHARS, MAX_PUSH_PER_RUN, MAX_UNREADABLE_TRIES, QUOTA_PAUSE_MS } from './config';
 import { isGroupGame } from './share';
 import { decryptGame, encryptGame, packText, unpackText } from './crypto';
 import { isManaged, managedCodec, refreshManaged } from './managed';
+
+/** The pause after a quota answer, growing with each one in a row. */
+export const quotaPause = (strikes: number): number => QUOTA_PAUSE_MS[Math.min(Math.max(strikes, 1), QUOTA_PAUSE_MS.length) - 1];
 
 export interface SyncReport {
   pushed: number;
@@ -144,10 +147,14 @@ export async function syncGroup(group: Group, adapter: SyncAdapter, now = Date.n
   } catch (e) {
     if (!(e instanceof SkipGames)) fail(e);
   }
+  const quota = report.error === 'quota';
+  const strikes = quota ? (group.quotaStrikes ?? 0) + 1 : 0;
   return {
     report,
     group: {
       ...cur,
+      pausedUntil: quota ? now + quotaPause(strikes) : undefined,
+      quotaStrikes: strikes || undefined,
       syncedIds: [...synced],
       gameIds: [...inGroup],
       indexed,

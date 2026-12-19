@@ -95,7 +95,7 @@ export const en: Record<string, string> = {
   'groups.lastSync': 'Last sync {time}',
   'groups.error.network': 'No connection. Will retry later.',
   'groups.error.denied': 'The server refused the request. Try again later.',
-  'groups.error.quota': 'The free daily limit is used up. Sync resumes tomorrow.',
+  'groups.error.quota': 'The server is busy or the free daily limit is used up. Nothing is lost; sync tries again on its own.',
   'groups.error.unexpected': 'Something went wrong. Will retry later.',
   'groups.error.toolarge': 'A game is too big to share. The others were sent.',
   'groups.received': '{n} {n:game|games} received',

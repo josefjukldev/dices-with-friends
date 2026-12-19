@@ -3,25 +3,65 @@ import type { PushResult, RemoteDoc, SyncAdapter } from './adapter';
 import { FIREBASE_PROJECT_ID } from './config';
 
 const PAGE = 200;
+/** Pauses before each retry of a busy answer (about 1 s, 2 s, 4 s), plus a little random jitter. */
+const RETRY_DELAYS_MS = [1000, 2000, 4000];
+/** A server-suggested wait longer than this is not waited for in the foreground; the sync is paused instead. */
+const MAX_RETRY_AFTER_MS = 8000;
+
+/** 429 and 503 mean "slow down"; Firestore also reports a spent quota as RESOURCE_EXHAUSTED. */
+async function isBusy(res: Response): Promise<boolean> {
+  if (res.status === 429 || res.status === 503) return true;
+  if (res.ok || res.status === 404 || res.status === 409) return false;
+  try {
+    return (await res.clone().text()).includes('RESOURCE_EXHAUSTED');
+  } catch {
+    return false;
+  }
+}
+
+function retryDelay(res: Response, base: number): number {
+  const jitter = Math.random() * 250;
+  const header = Number(res.headers.get('Retry-After'));
+  if (Number.isFinite(header) && header > 0) return Math.min(header * 1000, MAX_RETRY_AFTER_MS) + jitter;
+  return base + jitter;
+}
 
 type Fetch = typeof fetch;
 type Field = { stringValue?: string; timestampValue?: string; integerValue?: string };
 
 /** Firestore REST v1 without the SDK. Documents are create-only; see firebase/firestore.rules. */
-export function createFirestoreAdapter(projectId = FIREBASE_PROJECT_ID, fetchImpl: Fetch = (...a) => fetch(...a)): SyncAdapter {
+export function createFirestoreAdapter(
+  projectId = FIREBASE_PROJECT_ID,
+  fetchImpl: Fetch = (...a) => fetch(...a),
+  sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms))
+): SyncAdapter {
   const root = `projects/${projectId}/databases/(default)/documents`;
   const base = `https://firestore.googleapis.com/v1/${root}`;
 
-  async function post(url: string, body: unknown): Promise<Response> {
-    try {
-      return await fetchImpl(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    } catch {
-      throw new SyncError('network');
+  /** Sends one request. A busy or rate-limited answer (429, 503, RESOURCE_EXHAUSTED) is retried a few times with a growing pause. */
+  async function send(url: string, init?: RequestInit): Promise<Response> {
+    let res: Response | undefined;
+    for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt++) {
+      try {
+        res = await fetchImpl(url, init);
+      } catch {
+        throw new SyncError('network');
+      }
+      if (!(await isBusy(res))) return res;
+      if (attempt === RETRY_DELAYS_MS.length) {
+        if (res.status === 429 || res.status === 503) return res;
+        throw new SyncError('quota');
+      }
+      await sleep(retryDelay(res, RETRY_DELAYS_MS[attempt]));
     }
+    return res as Response;
   }
 
+  const post = (url: string, body: unknown): Promise<Response> =>
+    send(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
   const fail = (res: Response): never => {
-    if (res.status === 429) throw new SyncError('quota');
+    if (res.status === 429 || res.status === 503) throw new SyncError('quota');
     if (res.status === 403 || res.status === 401) throw new SyncError('denied');
     throw new SyncError('unexpected', `HTTP ${res.status}`);
   };
@@ -103,12 +143,7 @@ export function createFirestoreAdapter(projectId = FIREBASE_PROJECT_ID, fetchImp
     createRoot: (groupId, adminPub) =>
       create(`groups/${groupId}/meta/root`, { v: { integerValue: '2' }, adminPub: { stringValue: adminPub } }),
     async getRoot(groupId) {
-      let res: Response;
-      try {
-        res = await fetchImpl(`${base}/groups/${groupId}/meta/root`);
-      } catch {
-        throw new SyncError('network');
-      }
+      const res = await send(`${base}/groups/${groupId}/meta/root`);
       if (res.status === 404) return undefined;
       if (!res.ok) return fail(res);
       const doc = (await res.json()) as { fields?: Record<string, Field> };

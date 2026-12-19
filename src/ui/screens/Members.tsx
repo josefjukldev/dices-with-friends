@@ -68,6 +68,11 @@ export function MembersSection({ group }: { group: Group }) {
   return (
     <section>
       <h2 className="eyebrow">{t('members.title')}</h2>
+      {group.lastError === 'quota' && (
+        <p className="muted" role="status">
+          {t('groups.error.quota')}
+        </p>
+      )}
       {admin && claims.length > 0 && (
         <div className="list">
           {claims.map(([id, c]) => (

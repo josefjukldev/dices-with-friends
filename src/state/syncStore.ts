@@ -1,12 +1,13 @@
 import { create } from 'zustand';
 import { deleteGroup, getDeviceId, getIdentity, listArchive, listGroups, saveGame, saveGroup, saveIdentity } from '../storage/repo';
 import type { Game, Group } from '../storage/types';
+import { SyncError } from '../sync/adapter';
 import type { SyncAdapter } from '../sync/adapter';
 import { exportAdminKey, openAdminKey } from '../sync/adminKey';
 import type { AdminKeyError } from '../sync/adminKey';
 import { MAX_GROUPS, MIN_SYNC_GAP_MS } from '../sync/config';
 import { newGroupCredentials } from '../sync/crypto';
-import { codecFor, pushGame, syncGroup } from '../sync/engine';
+import { codecFor, pushGame, quotaPause, syncGroup } from '../sync/engine';
 import type { SyncReport } from '../sync/engine';
 import { createFirestoreAdapter } from '../sync/firestoreRest';
 import type { Invite } from '../sync/invite';
@@ -104,7 +105,14 @@ export const useSync = create<SyncState>((set, get) => {
       await saveGroup(next);
       set({ groups: replace(get().groups, next) });
       return next;
-    } catch {
+    } catch (e) {
+      // a busy server is not a failure of the person's action: show the calm status line and let them try again later
+      if (e instanceof SyncError && e.kind === 'quota') {
+        const strikes = (g.quotaStrikes ?? 0) + 1;
+        const paused = { ...g, lastError: 'quota', quotaStrikes: strikes, pausedUntil: Date.now() + quotaPause(strikes) };
+        await saveGroup(paused).catch(() => undefined);
+        set({ groups: replace(get().groups, paused) });
+      }
       return undefined;
     } finally {
       set({ busy: { ...get().busy, [id]: false } });
@@ -252,6 +260,8 @@ export const useSync = create<SyncState>((set, get) => {
     syncNow: async (id, force = false) => {
       const g = get().groups.find((x) => x.id === id);
       if (!g || get().busy[id]) return undefined;
+      // automatic runs wait out the pause after a quota answer; "Sync now" and other taps still try
+      if (!force && g.pausedUntil && Date.now() < g.pausedUntil) return undefined;
       if (!force && !g.lastError && g.lastSyncAt && Date.now() - g.lastSyncAt < MIN_SYNC_GAP_MS) return undefined;
       set({ busy: { ...get().busy, [id]: true } });
       try {
