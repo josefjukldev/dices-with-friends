@@ -4,6 +4,8 @@ import { BackButton, ConfirmDialog, Segmented, Sheet, Switch } from '../componen
 import { PeopleTab, PersonSheet } from './People';
 import { InviteSheet } from './InviteSheet';
 import { MembersSection, RoleBanner } from './Members';
+import { getIdentity } from '../../storage/repo';
+import { inviteOnOpen } from './Members';
 import { isManaged, parseManagedInvite } from '../../sync/managed';
 import { buildPeople, inGroup } from '../../review/people';
 import { groupOf } from '../../sync/share';
@@ -202,6 +204,19 @@ function AssignSheet({ groups, count, onClose }: { groups: Group[]; count: numbe
   );
 }
 
+/** The name this phone used in groups before, so it is not typed again. */
+export function useMyName(): [string, (v: string) => void] {
+  const [name, setName] = useState('');
+  useEffect(() => {
+    let alive = true;
+    void getIdentity().then((i) => alive && i?.name && setName((cur) => cur || i.name));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return [name, setName];
+}
+
 function GroupDetail({ group }: { group: Group }) {
   const t = useT();
   const f = useFmt();
@@ -214,6 +229,11 @@ function GroupDetail({ group }: { group: Group }) {
   const [newInvite, setNewInvite] = useState<Group | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [person, setPerson] = useState<string | null>(null);
+  // opening a group brings it up to date: the admin sees new requests, a waiting person sees the decision
+  useEffect(() => {
+    void syncNow(group.id, group.role === 'pending');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [group.id]);
   const people = games ? buildPeople(games, aliases, groups, group.id) : [];
   const status =
     group.role === 'pending'
@@ -461,7 +481,7 @@ export function CreateSheet({
   const createManaged = useSync((s) => s.createManaged);
   const [opts, setOpts] = useState<GroupOptions>({ autoShare: true, includePlace: false, shareExisting: false });
   const [managed, setManaged] = useState(true);
-  const [myName, setMyName] = useState('');
+  const [myName, setMyName] = useMyName();
   return (
     <Sheet title={t('groups.create')} onClose={onClose}>
       <label className="field">
@@ -485,8 +505,10 @@ export function CreateSheet({
         onClick={async () => {
           const g = managed ? await createManaged(name, myName, opts) : await create(name, opts);
           if (g === 'limit') return;
-          if (managed) navigate(`groups/${g.id}`);
-          else onCreated(g);
+          if (managed) {
+            inviteOnOpen.add(g.id);
+            navigate(`groups/${g.id}`);
+          } else onCreated(g);
         }}
       >
         {t('groups.createConfirm')}

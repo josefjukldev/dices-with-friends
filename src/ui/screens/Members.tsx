@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ConfirmDialog, Sheet } from '../components';
 import { InviteSheet } from './InviteSheet';
 import { useSync } from '../../state/syncStore';
@@ -31,14 +31,15 @@ export function RoleBanner({ group }: { group: Group }) {
   return null;
 }
 
+/** Groups created a moment ago: their detail page starts the first invite by itself. */
+export const inviteOnOpen = new Set<string>();
+
 /** Invited, pending and active people of a managed group. The admin gets the actions. */
 export function MembersSection({ group }: { group: Group }) {
   const t = useT();
   const { approve, closeInvite, cutOff, activate, makeAdmin, invitePerson, busy } = useSync();
   const roster = useMemo(() => rosterOf(group), [group]);
   const admin = group.role === 'admin';
-  const [asking, setAsking] = useState(false);
-  const [label, setLabel] = useState('');
   const [link, setLink] = useState<string | null>(null);
   const [target, setTarget] = useState<Member | null>(null);
   const [confirm, setConfirm] = useState<{ m: Member; kind: 'deactivate' | 'remove' | 'admin' } | null>(null);
@@ -48,6 +49,18 @@ export function MembersSection({ group }: { group: Group }) {
   const invited = Object.entries(roster.invites).filter(([, i]) => i.state === 'invited');
   const claims = Object.entries(group.claims ?? {});
   const working = !!busy[group.id];
+  /** One tap makes a single-use link; the person types their own name when they join, so nothing is asked here. */
+  const startInvite = async () => {
+    const n = Object.keys(roster.invites).length + 1;
+    const l = await invitePerson(group.id, t('members.defaultLabel', { n }));
+    if (l) setLink(l);
+  };
+  // a group just created opens straight at its first invite
+  useEffect(() => {
+    if (admin && inviteOnOpen.delete(group.id))
+      void invitePerson(group.id, t('members.defaultLabel', { n: 1 })).then((l) => l && setLink(l));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const badge = (m: Member) => (m.signPub === roster.admin ? t('members.admin') : t('members.state.' + m.state));
 
   return (
@@ -112,35 +125,11 @@ export function MembersSection({ group }: { group: Group }) {
         ))}
       </div>
       {admin && (
-        <button type="button" className="btn btn-outline top" onClick={() => setAsking(true)}>
+        <button type="button" className="btn btn-primary top" disabled={working} onClick={startInvite}>
           {t('members.invite')}
         </button>
       )}
       <p className="muted small">{admin ? t('members.adminNote') : t('members.memberNote')}</p>
-      {asking && (
-        <Sheet title={t('members.invite')} onClose={() => setAsking(false)}>
-          <p className="muted body-text">{t('members.inviteIntro')}</p>
-          <label className="field">
-            <span className="eyebrow">{t('members.label')}</span>
-            <input value={label} maxLength={24} onChange={(e) => setLabel(e.target.value)} />
-          </label>
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={label.trim().length < 1 || working}
-            onClick={async () => {
-              const l = await invitePerson(group.id, label);
-              if (l) {
-                setAsking(false);
-                setLabel('');
-                setLink(l);
-              }
-            }}
-          >
-            {t('members.createLink')}
-          </button>
-        </Sheet>
-      )}
       {link && <InviteSheet group={group} link={link} onClose={() => setLink(null)} />}
       {target && (
         <Sheet title={target.name} onClose={() => setTarget(null)}>

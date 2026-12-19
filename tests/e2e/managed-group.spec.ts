@@ -45,13 +45,14 @@ test('admin invites, member asks, admin approves, then removes', async ({ browse
   await expect(a.page.getByText('Admin').first()).toBeVisible();
   await axe(a.page, 'admin group detail');
 
-  await a.page.getByRole('button', { name: 'Invite a person' }).click();
-  await a.page.getByRole('textbox', { name: 'Name' }).fill('Bob');
-  await a.page.getByRole('button', { name: 'Create link' }).click();
-  const link = await a.page.getByRole('textbox', { name: 'Invite link' }).inputValue();
+  // a new group opens at its first invite: no name to type, the link is ready
+  const linkBox = a.page.getByRole('textbox', { name: 'Invite link' });
+  await expect(linkBox).toBeVisible();
+  const link = await linkBox.inputValue();
+  await a.page.keyboard.press('Escape');
+  await expect(a.page.getByText('Invited person 1')).toBeVisible();
   expect(link).toMatch(/#\/join\//);
   await a.page.keyboard.press('Escape');
-  await expect(a.page.getByText('Bob')).toBeVisible();
 
   await b.page.goto(link);
   await expect(b.page.getByRole('heading', { name: 'Join a group' })).toBeVisible();
@@ -88,4 +89,17 @@ test('admin invites, member asks, admin approves, then removes', async ({ browse
 
   await a.ctx.close();
   await b.ctx.close();
+});
+
+test('a second invite needs one tap and no name', async ({ browser }) => {
+  const fake = createFakeFirestore();
+  const a = await device(browser, fake);
+  await createManaged(a.page, 'Friday group', 'Ann');
+  await expect(a.page.getByRole('textbox', { name: 'Invite link' })).toBeVisible();
+  await a.page.keyboard.press('Escape');
+  await a.page.getByRole('button', { name: 'Invite a person' }).click();
+  await expect(a.page.getByRole('textbox', { name: 'Invite link' })).toBeVisible();
+  await a.page.keyboard.press('Escape');
+  await expect(a.page.getByText('Invited person 2')).toBeVisible();
+  await a.ctx.close();
 });

@@ -37,11 +37,8 @@ export const cs: Record<string, string> = {
   'members.wants': '{name} chce vstoupit',
   'members.approve': 'Schválit',
   'members.decline': 'Odmítnout',
+  'members.defaultLabel': 'Pozvaná osoba {n}',
   'members.invite': 'Pozvat osobu',
-  'members.inviteIntro':
-    'Zadejte jméno osoby. Dostanete odkaz, který funguje jen jednou. Osoba se tu zobrazí jako pozvaná a pak čeká na vaše schválení.',
-  'members.label': 'Jméno',
-  'members.createLink': 'Vytvořit odkaz',
   'members.revoke': 'Stáhnout',
   'members.revokeAria': 'Stáhnout pozvánku pro {name}',
   'members.activate': 'Znovu aktivovat',

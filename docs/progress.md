@@ -233,3 +233,8 @@ Specification: the published "Dices with Friends: audit and fix specification". 
 - Not built: admin key export and import with a passphrase (a lost admin phone means a new group), quota backoff for ops.
 - Tests: `tests/unit/managed.test.ts` (enrol, single-use invites, removal and forged late games, deactivate/activate, transfer, reducer), e2e `managed-group.spec.ts` (invite, claim, approve, game, remove, axe).
 - [ ] Real phones: create a managed group on phone A, invite B, approve, play a game, remove B; check B no longer receives games.
+
+## Groups UX fixes after the first phone test
+- Bug: in a sheet whose state lives in the parent (Import, invite name), every keystroke re-ran the Sheet's focus effect (its `onClose` changed each render), moved focus to the close button and closed the phone keyboard. `Sheet` now keeps `onClose` in a ref and runs the effect once; it also focuses the first field rather than the close button. Regression test in `share-game.spec.ts`.
+- Inviting needs no typing: "Invite a person" makes a single-use link at once (labelled "Invited person N"; the person types their own name when joining), and a new managed group opens at its first invite.
+- Your name is prefilled from this phone's earlier use (Create sheet, Join screen). Opening a group syncs it, so the admin sees new requests and a waiting person sees the decision.

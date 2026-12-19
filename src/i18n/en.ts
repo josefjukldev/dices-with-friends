@@ -37,11 +37,8 @@ export const en: Record<string, string> = {
   'members.wants': '{name} wants to join',
   'members.approve': 'Approve',
   'members.decline': 'Decline',
+  'members.defaultLabel': 'Invited person {n}',
   'members.invite': 'Invite a person',
-  'members.inviteIntro':
-    'Enter the person’s name. You get a link that works once. They will appear here as Invited, then wait for your approval.',
-  'members.label': 'Name',
-  'members.createLink': 'Create link',
   'members.revoke': 'Withdraw',
   'members.revokeAria': 'Withdraw the invite for {name}',
   'members.activate': 'Activate again',
