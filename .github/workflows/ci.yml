@@ -39,3 +39,17 @@ jobs:
         with:
           name: visual-diffs
           path: test-results
+  lighthouse:
+    # Mobile Lighthouse on the built app: performance, accessibility and best practices at least 90.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Run Lighthouse
+        run: CHROMIUM_PATH="$(node -e "console.log(require('@playwright/test').chromium.executablePath())")" npm run lighthouse
