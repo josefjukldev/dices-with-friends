@@ -114,7 +114,10 @@ describe('admin key backup', () => {
     // a phone that is a member elsewhere keeps its own key
     on('tom');
     const other = await createManagedGroup('Other', 'Tom', { autoShare: true, includePlace: false }, adapter);
-    expect(await restoreAdminKey(opened, { identity: await repo.getIdentity(), groups: [other] }, adapter)).toEqual({ ok: false, error: 'conflict' });
+    expect(await restoreAdminKey(opened, { identity: await repo.getIdentity(), groups: [other] }, adapter)).toEqual({
+      ok: false,
+      error: 'conflict'
+    });
     // the same phone restoring again does not duplicate the group
     on('admin');
     expect(await restoreAdminKey(opened, { identity: me, groups: [g] }, adapter)).toEqual({ ok: false, error: 'nothing' });

@@ -469,8 +469,7 @@ export async function managedCodec(group: Group): Promise<Codec | undefined> {
 export const adminGroups = (groups: Group[]): Group[] => groups.filter((g) => isManaged(g) && g.role === 'admin');
 
 export type RestoreResult =
-  | { ok: true; groups: Group[]; skipped: number; identity: Identity }
-  | { ok: false; error: 'conflict' | 'nothing' };
+  { ok: true; groups: Group[]; skipped: number; identity: Identity } | { ok: false; error: 'conflict' | 'nothing' };
 
 /**
  * Puts an opened admin key on this phone. The group's pinned root document on the server must name the same admin key,
@@ -525,4 +524,3 @@ export async function restoreAdminKey(
   if (groups.length === 0) return { ok: false, error: 'nothing' };
   return { ok: true, groups, skipped, identity: payload.identity };
 }
-

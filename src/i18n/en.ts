@@ -22,7 +22,8 @@ export const en: Record<string, string> = {
   'groups.upgradeConfirm': 'Create managed “{name}”',
   'groups.upgradeFailed': 'Could not create the group. Check the connection and try again.',
   'adminKey.export': 'Back up admin key',
-  'adminKey.exportIntro': 'The file lets you manage this group from another phone if this one is lost. Anyone with the file and the passphrase can act as the admin, so keep both safe and apart.',
+  'adminKey.exportIntro':
+    'The file lets you manage this group from another phone if this one is lost. Anyone with the file and the passphrase can act as the admin, so keep both safe and apart.',
   'adminKey.passphrase': 'Passphrase (at least 8 characters)',
   'adminKey.passphrase2': 'Passphrase again',
   'adminKey.mismatch': 'The two passphrases differ.',

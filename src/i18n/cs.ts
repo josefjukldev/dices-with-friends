@@ -22,7 +22,8 @@ export const cs: Record<string, string> = {
   'groups.upgradeConfirm': 'Vytvořit skupinu „{name}“ se členy',
   'groups.upgradeFailed': 'Skupinu se nepodařilo vytvořit. Zkontrolujte připojení a zkuste to znovu.',
   'adminKey.export': 'Zálohovat klíč správce',
-  'adminKey.exportIntro': 'Soubor umožní spravovat skupinu z jiného telefonu, když se tento ztratí. Kdo má soubor i heslo, může jednat jako správce, proto obojí uschovejte bezpečně a zvlášť.',
+  'adminKey.exportIntro':
+    'Soubor umožní spravovat skupinu z jiného telefonu, když se tento ztratí. Kdo má soubor i heslo, může jednat jako správce, proto obojí uschovejte bezpečně a zvlášť.',
   'adminKey.passphrase': 'Heslo (alespoň 8 znaků)',
   'adminKey.passphrase2': 'Heslo znovu',
   'adminKey.mismatch': 'Obě hesla se liší.',

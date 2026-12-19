@@ -75,7 +75,14 @@ export async function exportAdminKey(
   const key = await deriveKey(passphrase, salt, iter);
   const payload: AdminKeyPayload = { identity, groups: groups.map(backupOf), exportedAt: now };
   const { iv, ct } = await sealWithEpoch(key, AAD, enc.encode(JSON.stringify(payload)));
-  const file: AdminKeyFile = { app: 'dices-with-friends', kind: 'admin-key', v: 1, kdf: { name: 'PBKDF2', hash: 'SHA-256', iter, salt: toBase64Url(salt) }, iv, ct };
+  const file: AdminKeyFile = {
+    app: 'dices-with-friends',
+    kind: 'admin-key',
+    v: 1,
+    kdf: { name: 'PBKDF2', hash: 'SHA-256', iter, salt: toBase64Url(salt) },
+    iv,
+    ct
+  };
   return JSON.stringify(file);
 }
 
@@ -101,7 +108,8 @@ export async function openAdminKey(text: string, passphrase: string): Promise<Ad
   try {
     const p = JSON.parse(dec.decode(plain)) as AdminKeyPayload;
     if (!p.identity?.signPub || !p.identity.signPriv || !p.identity.dhPriv || !Array.isArray(p.groups)) return { error: 'format' };
-    for (const g of p.groups) if (!isStr(g.id) || !isStr(g.adminPub) || typeof g.epochKeys !== 'object' || !g.epochKeys) return { error: 'format' };
+    for (const g of p.groups)
+      if (!isStr(g.id) || !isStr(g.adminPub) || typeof g.epochKeys !== 'object' || !g.epochKeys) return { error: 'format' };
     return p;
   } catch {
     return { error: 'format' };
