@@ -5,6 +5,7 @@ import { OptionSwitches } from './Groups';
 import { useSync } from '../../state/syncStore';
 import type { GroupOptions } from '../../state/syncStore';
 import { listArchive } from '../../storage/repo';
+import { useMyName } from './Groups';
 import { parseInvite } from '../../sync/invite';
 import { parseManagedInvite } from '../../sync/managed';
 import type { ManagedInvite } from '../../sync/managed';
@@ -23,7 +24,7 @@ export function Join({ arg }: { arg?: string }) {
 function ManagedJoin({ invite }: { invite: ManagedInvite }) {
   const t = useT();
   const { groups, loaded, load, joinManaged } = useSync();
-  const [myName, setMyName] = useState('');
+  const [myName, setMyName] = useMyName();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   useEffect(() => {

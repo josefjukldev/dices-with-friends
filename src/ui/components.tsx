@@ -119,12 +119,20 @@ export function Stepper({
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const t = useT();
+  // The parent usually passes a new onClose on every render. Keeping it in a ref lets the effect below run once per
+  // sheet; otherwise every keystroke in a field re-ran it, moved focus away from the field and closed the keyboard.
+  const closeRef = useRef(onClose);
+  useEffect(() => {
+    closeRef.current = onClose;
+  });
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
-    const first = ref.current?.querySelector<HTMLElement>('button, input, [tabindex]');
+    const first =
+      ref.current?.querySelector<HTMLElement>('input:not(:disabled), textarea') ??
+      ref.current?.querySelector<HTMLElement>('button, [tabindex]');
     first?.focus();
     const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') closeRef.current();
       if (e.key === 'Tab' && ref.current) {
         const f = [...ref.current.querySelectorAll<HTMLElement>('button:not(:disabled), input, a[href]')];
         if (!f.length) return;
@@ -144,7 +152,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
       document.removeEventListener('keydown', key);
       prev?.focus();
     };
-  }, [onClose]);
+  }, []);
   return (
     <div className="overlay" onClick={onClose}>
       <div className="sheet" role="dialog" aria-modal="true" aria-label={title} ref={ref} onClick={(e) => e.stopPropagation()}>

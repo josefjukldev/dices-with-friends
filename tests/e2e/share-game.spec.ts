@@ -158,3 +158,15 @@ test('two scorekeepers recording the same evening are flagged as a possible dupl
   await a.ctx.close();
   await b.ctx.close();
 });
+
+test('typing in a sheet keeps the cursor in the field, so the phone keyboard stays open', async ({ browser }) => {
+  const a = await newDevice(browser);
+  await a.page.goto('/#/archive');
+  await a.page.getByRole('button', { name: 'Import', exact: true }).click();
+  const field = a.page.getByRole('textbox', { name: 'Link from a friend' });
+  await expect(field).toBeFocused();
+  await field.pressSequentially('https://example.test/abc', { delay: 25 });
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('https://example.test/abc');
+  await a.ctx.close();
+});
