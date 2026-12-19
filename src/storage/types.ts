@@ -157,6 +157,10 @@ export interface Group {
   unreadable?: Record<string, { createdAt: string; tries: number }>;
   lastSyncAt?: number;
   lastError?: string;
+  /** After a quota or rate-limit answer: no automatic sync before this time. Grows with each repeat. */
+  pausedUntil?: number;
+  /** Consecutive quota answers, for the growing pause. */
+  quotaStrikes?: number;
   received: number;
 }
 

@@ -10,7 +10,7 @@ import { inviteLink, parseInvite } from '../../src/sync/invite';
 import { SyncError } from '../../src/sync/adapter';
 import { createFirestoreAdapter } from '../../src/sync/firestoreRest';
 import { createMemoryAdapter } from '../../src/sync/memoryAdapter';
-import { syncGroup } from '../../src/sync/engine';
+import { quotaPause, syncGroup } from '../../src/sync/engine';
 import { archivedFixture } from '../fixtures/archived';
 import type { Group } from '../../src/storage/types';
 
@@ -97,7 +97,8 @@ describe('Firestore REST adapter (mocked network)', () => {
       calls.push({ url, body: JSON.parse(String(init.body)) });
       return handler(url, init);
     }) as unknown as typeof fetch;
-    return { adapter: createFirestoreAdapter('proj-x', f), calls };
+    const sleeps: number[] = [];
+    return { adapter: createFirestoreAdapter('proj-x', f, async (ms) => void sleeps.push(ms)), calls, sleeps };
   };
   const doc = (id: string, createdAt: string) => ({
     document: {
@@ -164,6 +165,37 @@ describe('Firestore REST adapter (mocked network)', () => {
     const down = createFirestoreAdapter('p', (() => Promise.reject(new TypeError('offline'))) as unknown as typeof fetch);
     await expect(down.pull('G')).rejects.toBeInstanceOf(SyncError);
     await expect(down.pull('G')).rejects.toMatchObject({ kind: 'network' });
+  });
+  it('retries a busy answer with a growing pause, then succeeds', async () => {
+    let n = 0;
+    const { adapter, calls, sleeps } = mk(() => (++n < 3 ? res(429) : res(200)));
+    expect(await adapter.push('G', { id: 'a', iv: 'i', ct: 'c' })).toBe('created');
+    expect(calls).toHaveLength(3);
+    expect(sleeps).toHaveLength(2);
+    expect(sleeps[0]).toBeGreaterThanOrEqual(1000);
+    expect(sleeps[1]).toBeGreaterThanOrEqual(2000);
+  });
+  it('gives up as quota after the retries, also for RESOURCE_EXHAUSTED and 503', async () => {
+    const a = mk(() => res(429));
+    await expect(a.adapter.pull('G')).rejects.toMatchObject({ kind: 'quota' });
+    expect(a.calls).toHaveLength(4);
+    const b = mk(() => res(503));
+    await expect(b.adapter.pushOp!('G', { id: 'o', e: 1, iv: 'i', ct: 'c' })).rejects.toMatchObject({ kind: 'quota' });
+    const c = mk(() => res(403, { error: { status: 'RESOURCE_EXHAUSTED' } }));
+    await expect(c.adapter.push('G', { id: 'a', iv: 'i', ct: 'c' })).rejects.toMatchObject({ kind: 'quota' });
+    const d = mk(() => res(403, { error: { status: 'PERMISSION_DENIED' } }));
+    await expect(d.adapter.push('G', { id: 'a', iv: 'i', ct: 'c' })).rejects.toMatchObject({ kind: 'denied' });
+    expect(d.calls).toHaveLength(1);
+  });
+  it('honours Retry-After, capped, and retries getRoot too', async () => {
+    let n = 0;
+    const sleeps: number[] = [];
+    const f = (async () =>
+      ++n < 2 ? new Response('{}', { status: 429, headers: { 'Retry-After': '120' } }) : res(404)) as unknown as typeof fetch;
+    const adapter = createFirestoreAdapter('proj-x', f, async (ms) => void sleeps.push(ms));
+    expect(await adapter.getRoot('G')).toBeUndefined();
+    expect(sleeps[0]).toBeGreaterThanOrEqual(8000);
+    expect(sleeps[0]).toBeLessThan(8300);
   });
   it('pulls ordered documents, skips rows without a document, and uses the cursor', async () => {
     const { adapter, calls } = mk(() =>
@@ -301,6 +333,24 @@ describe('sync engine across two devices', () => {
     expect(ok.report).toMatchObject({ pushed: 1 });
     expect(ok.group.lastError).toBeUndefined();
     expect(ok.group.lastSyncAt).toBeTruthy();
+  });
+
+  it('pauses automatic sync after a quota answer, longer each time, and clears it on success', async () => {
+    const cloud = createMemoryAdapter();
+    device();
+    cloud.failWith = new SyncError('quota');
+    const a = await syncGroup(mkGroup(), cloud, 1000);
+    expect(a.group).toMatchObject({ lastError: 'quota', quotaStrikes: 1, pausedUntil: 1000 + quotaPause(1) });
+    const b = await syncGroup(a.group, cloud, 2000);
+    expect(b.group.quotaStrikes).toBe(2);
+    expect(b.group.pausedUntil).toBe(2000 + quotaPause(2));
+    expect(quotaPause(2)).toBeGreaterThan(quotaPause(1));
+    expect(quotaPause(99)).toBe(quotaPause(4));
+    delete cloud.failWith;
+    const ok = await syncGroup(b.group, cloud, 3000);
+    expect(ok.group.lastError).toBeUndefined();
+    expect(ok.group.pausedUntil).toBeUndefined();
+    expect(ok.group.quotaStrikes).toBeUndefined();
   });
 
   it('moves the cursor back by the overlap and an overlapping pull is harmless', async () => {

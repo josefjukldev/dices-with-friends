@@ -5,6 +5,7 @@ import { FarkleDb, swapDatabase } from '../../src/storage/db';
 import * as repo from '../../src/storage/repo';
 import { setSyncAdapter, useSync } from '../../src/state/syncStore';
 import { createMemoryAdapter } from '../../src/sync/memoryAdapter';
+import { SyncError } from '../../src/sync/adapter';
 import { archivedFixture } from '../fixtures/archived';
 
 const opts = { autoShare: true, includePlace: false, shareExisting: false };
@@ -63,5 +64,24 @@ describe('sync store: managed groups (admin side)', () => {
     for (const t of turns) await repo.appendTurn(game, { ...t, id: 'g2' + t.id });
     expect(await useSync.getState().shareGame(g.id, game)).toBe('ok');
     expect(useSync.getState().groups[0].syncedIds).toContain('g2');
+  });
+});
+
+describe('sync store: quota pause', () => {
+  it('skips automatic sync while paused, still syncs on demand, and shows a calm status on a busy roster action', async () => {
+    const cloud = createMemoryAdapter();
+    setSyncAdapter(cloud);
+    const g = await useSync.getState().createManaged('Friday', 'Ann', opts);
+    if (g === 'limit') throw new Error('limit');
+    cloud.failWith = new SyncError('quota');
+    expect(await useSync.getState().invitePerson(g.id, 'Bob')).toBeUndefined();
+    const paused = useSync.getState().groups[0];
+    expect(paused.lastError).toBe('quota');
+    expect(paused.pausedUntil).toBeGreaterThan(Date.now());
+    delete cloud.failWith;
+    expect(await useSync.getState().syncNow(g.id)).toBeUndefined();
+    const forced = await useSync.getState().syncNow(g.id, true);
+    expect(forced?.error).toBeUndefined();
+    expect(useSync.getState().groups[0].pausedUntil).toBeUndefined();
   });
 });

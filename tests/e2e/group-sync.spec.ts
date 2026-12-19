@@ -134,7 +134,8 @@ test('failures are shown calmly and the app recovers; quota and offline are diff
   expect(fake.docCount()).toBe(0);
   fake.setMode('quota');
   await a.page.getByRole('button', { name: 'Sync now' }).click();
-  await expect(a.page.getByText('The free daily limit is used up. Sync resumes tomorrow.')).toBeVisible();
+  // the app retries a busy answer a few times (about 7 s) before it shows the calm message
+  await expect(a.page.getByText(/The server is busy or the free daily limit is used up/)).toBeVisible({ timeout: 20000 });
   fake.setMode('ok');
   await a.page.getByRole('button', { name: 'Sync now' }).click();
   await expect(a.page.getByText(/Last sync/)).toBeVisible();
