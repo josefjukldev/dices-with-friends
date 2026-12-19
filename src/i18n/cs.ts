@@ -477,6 +477,7 @@ export const cs: Record<string, string> = {
   'archive.all': 'Všichni',
   'archive.from': 'Od',
   'archive.to': 'Do',
+  'archive.pick': 'Vyberte hru a zobrazí se tu její přehled.',
   'archive.empty': 'Zatím žádné archivované hry. Dohrajte hru a archivujte ji.',
   'archive.noMatch': 'Nic nenalezeno. Zkuste jiný název nebo hráče.',
 

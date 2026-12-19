@@ -89,7 +89,6 @@ Legend: [x] done and covered by an automated test or check, [~] done in the prot
 
 ## Open items and ideas
 - Coverage measurement for engine and review (target 95 %).
-- Archive/detail two-pane layout on desktop.
 - Replace the mock icon with a designed logo.
 - Run Lighthouse and the e2e suite in CI on every pull request (workflow added, not yet run on GitHub).
 

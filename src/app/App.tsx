@@ -1,3 +1,4 @@
+import { useMedia } from '../ui/hooks';
 import { Suspense, lazy, useEffect, useRef } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { useGame } from '../state/gameStore';
@@ -33,6 +34,7 @@ const TableView = lazy(() => import('../ui/screens/TableView').then((m) => ({ de
 
 export function App() {
   const t = useT();
+  const wide = useMedia('(min-width: 900px)');
   const route = useRoute();
   const resumedRef = useRef(false);
   const mainRef = useRef<HTMLDivElement>(null);
@@ -142,6 +144,7 @@ export function App() {
   }, [ready]);
 
   if (!ready) return <div className="screen" aria-busy="true" />;
+  const twoPane = wide && (route.name === 'archive' || (route.name === 'game' && !!route.arg));
   const withSide = !!game && active && ['turn', 'handover', 'confirm'].includes(route.name);
   let screen;
   switch (route.name) {
@@ -167,7 +170,7 @@ export function App() {
       screen = <Archive />;
       break;
     case 'game':
-      screen = route.arg ? <GameDetail id={route.arg} fresh={route.sub === 'new'} /> : <Archive />;
+      screen = route.arg && !twoPane ? <GameDetail id={route.arg} fresh={route.sub === 'new'} /> : <Archive selectedId={route.arg} />;
       break;
     case 'groups':
       screen = <Groups />;
@@ -234,12 +237,23 @@ export function App() {
           </button>
         </div>
       )}
-      <div className={'frame' + (withSide ? ' has-side' : '')}>
+      <div className={'frame' + (withSide ? ' has-side' : '') + (twoPane ? ' has-pane' : '')}>
         <div className="frame-main" ref={mainRef}>
           {route.name !== 'turn' && <Backdrop />}
           <Suspense fallback={<div className="screen" aria-busy="true" />}>{screen}</Suspense>
         </div>
         {withSide && <LiveBoard />}
+        {twoPane && (
+          <div className="detail-pane">
+            <Suspense fallback={<div className="screen" aria-busy="true" />}>
+              {route.name === 'game' && route.arg ? (
+                <GameDetail key={route.arg} id={route.arg} fresh={route.sub === 'new'} />
+              ) : (
+                <p className="muted center-text pane-empty">{t('archive.pick')}</p>
+              )}
+            </Suspense>
+          </div>
+        )}
       </div>
     </>
   );
