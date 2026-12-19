@@ -90,7 +90,6 @@ Legend: [x] done and covered by an automated test or check, [~] done in the prot
 ## Open items and ideas
 - Coverage measurement for engine and review (target 95 %).
 - Archive/detail two-pane layout on desktop.
-- Replace the mock icon with a designed logo.
 - Run Lighthouse and the e2e suite in CI on every pull request (workflow added, not yet run on GitHub).
 
 ## Decisions log
@@ -246,3 +245,4 @@ Specification: the published "Dices with Friends: audit and fix specification". 
 - A wrong passphrase and a damaged file are indistinguishable (AES-GCM check). No passphrase recovery by design.
 - Tests: `tests/unit/adminKey.test.ts`.
 - [ ] Real phones: export on phone A, restore on phone B (after clearing B's groups), check B shows Admin and can invite; check a wrong passphrase message.
+- Logo: two dice (option B, chosen by Josef); `npm run icons` renders `public/icon.svg` into the PNGs and the apple-touch icon.
