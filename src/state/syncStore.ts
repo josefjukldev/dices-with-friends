@@ -1,7 +1,9 @@
 import { create } from 'zustand';
-import { deleteGroup, getDeviceId, listArchive, listGroups, saveGame, saveGroup } from '../storage/repo';
+import { deleteGroup, getDeviceId, getIdentity, listArchive, listGroups, saveGame, saveGroup, saveIdentity } from '../storage/repo';
 import type { Game, Group } from '../storage/types';
 import type { SyncAdapter } from '../sync/adapter';
+import { exportAdminKey, openAdminKey } from '../sync/adminKey';
+import type { AdminKeyError } from '../sync/adminKey';
 import { MAX_GROUPS, MIN_SYNC_GAP_MS } from '../sync/config';
 import { newGroupCredentials } from '../sync/crypto';
 import { codecFor, pushGame, syncGroup } from '../sync/engine';
@@ -11,6 +13,7 @@ import type { Invite } from '../sync/invite';
 import { groupOf, legacyAssignments } from '../sync/share';
 import {
   activateMember,
+  adminGroups,
   announceLeave,
   approveClaim,
   claimInvite,
@@ -20,6 +23,7 @@ import {
   invitePerson,
   isManaged,
   managedInviteLink,
+  restoreAdminKey,
   transferAdmin
 } from '../sync/managed';
 import type { ManagedInvite } from '../sync/managed';
@@ -53,6 +57,10 @@ interface SyncState {
   cutOff: (id: string, memberId: string, kind: 'deactivate' | 'remove') => Promise<boolean>;
   activate: (id: string, memberId: string) => Promise<boolean>;
   makeAdmin: (id: string, memberId: string) => Promise<boolean>;
+  /** The admin key and the groups it manages, locked with a passphrase: the text of the file. */
+  exportAdminKey: (passphrase: string) => Promise<string | 'weak' | 'none'>;
+  /** Puts an admin key file on this phone. Returns how many groups came back. */
+  restoreAdminKey: (text: string, passphrase: string) => Promise<number | AdminKeyError | 'conflict' | 'nothing' | 'failed'>;
   updateGroup: (id: string, patch: Partial<Pick<Group, 'autoShare' | 'includePlace' | 'name'>>) => Promise<void>;
   syncNow: (id: string, force?: boolean) => Promise<SyncReport | undefined>;
   syncAll: (force?: boolean) => Promise<void>;
@@ -200,6 +208,31 @@ export const useSync = create<SyncState>((set, get) => {
     cutOff: (id, memberId, kind) => mutate(id, (g) => cutOff(g, memberId, kind, getAdapter())).then(Boolean),
     activate: (id, memberId) => mutate(id, (g) => activateMember(g, memberId, getAdapter())).then(Boolean),
     makeAdmin: (id, memberId) => mutate(id, (g) => transferAdmin(g, memberId, getAdapter())).then(Boolean),
+
+    exportAdminKey: async (passphrase) => {
+      const me = await getIdentity();
+      const mine = adminGroups(get().groups);
+      if (!me || mine.length === 0) return 'none';
+      const r = await exportAdminKey(passphrase, me, mine);
+      return typeof r === 'string' ? r : 'weak';
+    },
+
+    restoreAdminKey: async (text, passphrase) => {
+      const opened = await openAdminKey(text, passphrase);
+      if ('error' in opened) return opened.error;
+      try {
+        const r = await restoreAdminKey(opened, { identity: await getIdentity(), groups: get().groups }, getAdapter());
+        if (!r.ok) return r.error;
+        await saveIdentity(r.identity);
+        for (const g of r.groups) await saveGroup(g);
+        set({ groups: [...get().groups, ...r.groups] });
+        // reads the roster and the keys handed to this admin since the file was made
+        for (const g of r.groups) await get().syncNow(g.id, true);
+        return r.groups.length;
+      } catch {
+        return 'failed';
+      }
+    },
 
     leaveGroup: async (id) => {
       const g = get().groups.find((x) => x.id === id);

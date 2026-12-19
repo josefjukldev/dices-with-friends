@@ -20,6 +20,7 @@ import {
 import { reduceRoster, stateOf } from './roster';
 import type { OpBody, OpType, Roster } from './roster';
 import type { Codec } from './engine';
+import type { AdminKeyPayload } from './adminKey';
 
 /** Managed groups: members, an admin, and group keys that change when someone loses access. See the Release 2 spec. */
 const enc = new TextEncoder();
@@ -255,6 +256,8 @@ export async function cutOff(group: Group, memberId: string, kind: 'deactivate' 
   const keep = Object.values(roster.members).filter((m) => m.state === 'member' && m.id !== memberId && m.signPub !== me.signPub);
   const withKey: Group = { ...group, epochKeys: { ...(group.epochKeys ?? {}), [String(e)]: key } };
   for (const m of keep) await wrapAll(withKey, adapter, m.id, m.dhPub, [e]);
+  // the admin's own copy lives on the server too, so a restored admin key can read every later epoch
+  await wrapAll(withKey, adapter, await fingerprint(me.signPub), me.dhPub, [e]);
   // the notice is readable with the old key, so the person learns what happened
   const next = await writeOp(withKey, adapter, me, kind, { memberId, epoch: e }, group.epoch ?? 1);
   return { ...next, epoch: e };
@@ -458,4 +461,66 @@ export async function managedCodec(group: Group): Promise<Codec | undefined> {
       return env.b;
     }
   };
+}
+
+// ---- admin key backup --------------------------------------------------------------------------------------------
+
+/** Groups this phone administers, in the form the key file stores. */
+export const adminGroups = (groups: Group[]): Group[] => groups.filter((g) => isManaged(g) && g.role === 'admin');
+
+export type RestoreResult =
+  { ok: true; groups: Group[]; skipped: number; identity: Identity } | { ok: false; error: 'conflict' | 'nothing' };
+
+/**
+ * Puts an opened admin key on this phone. The group's pinned root document on the server must name the same admin key,
+ * so a file for another group, or a forged one, restores nothing. The caller saves the result and syncs.
+ */
+export async function restoreAdminKey(
+  payload: AdminKeyPayload,
+  current: { identity?: Identity; groups: Group[] },
+  adapter: SyncAdapter,
+  now = Date.now()
+): Promise<RestoreResult> {
+  const same = current.identity?.signPub === payload.identity.signPub;
+  // a different identity would cut this phone off from managed groups it already belongs to
+  if (!same && current.identity && current.groups.some((g) => isManaged(g))) return { ok: false, error: 'conflict' };
+  const have = new Set(current.groups.map((g) => g.id));
+  const groups: Group[] = [];
+  let skipped = 0;
+  for (const b of payload.groups) {
+    let root: string | undefined;
+    try {
+      root = await adapter.getRoot(b.id);
+    } catch (e) {
+      if (e instanceof SyncError && e.kind === 'network') throw e;
+    }
+    if (!root || root !== b.adminPub || have.has(b.id)) {
+      skipped++;
+      continue;
+    }
+    const mine = b.adminPub === payload.identity.signPub;
+    groups.push({
+      id: b.id,
+      name: b.name,
+      key: b.epochKeys['1'] ?? '',
+      createdAt: b.createdAt,
+      joinedAt: now,
+      autoShare: b.autoShare,
+      includePlace: b.includePlace,
+      syncedIds: [],
+      gameIds: [],
+      indexed: false,
+      received: 0,
+      mode: 'managed',
+      role: mine ? 'admin' : 'pending',
+      adminPub: b.adminPub,
+      epochKeys: b.epochKeys,
+      epoch: b.epoch,
+      log: [],
+      invites: b.invites,
+      claims: {}
+    });
+  }
+  if (groups.length === 0) return { ok: false, error: 'nothing' };
+  return { ok: true, groups, skipped, identity: payload.identity };
 }

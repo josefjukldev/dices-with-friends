@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ConfirmDialog, Sheet } from '../components';
+import { ExportAdminKeySheet } from './AdminKeySheets';
 import { InviteSheet } from './InviteSheet';
 import { useSync } from '../../state/syncStore';
 import type { Group } from '../../storage/types';
@@ -41,6 +42,7 @@ export function MembersSection({ group }: { group: Group }) {
   const roster = useMemo(() => rosterOf(group), [group]);
   const admin = group.role === 'admin';
   const [link, setLink] = useState<string | null>(null);
+  const [backup, setBackup] = useState(false);
   const [target, setTarget] = useState<Member | null>(null);
   const [confirm, setConfirm] = useState<{ m: Member; kind: 'deactivate' | 'remove' | 'admin' } | null>(null);
   const members = Object.values(roster.members)
@@ -129,6 +131,12 @@ export function MembersSection({ group }: { group: Group }) {
           {t('members.invite')}
         </button>
       )}
+      {admin && (
+        <button type="button" className="btn btn-outline top" onClick={() => setBackup(true)}>
+          {t('adminKey.export')}
+        </button>
+      )}
+      {backup && <ExportAdminKeySheet onClose={() => setBackup(false)} />}
       <p className="muted small">{admin ? t('members.adminNote') : t('members.memberNote')}</p>
       {link && <InviteSheet group={group} link={link} onClose={() => setLink(null)} />}
       {target && (

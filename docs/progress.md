@@ -230,7 +230,7 @@ Specification: the published "Dices with Friends: audit and fix specification". 
 - New groups are managed by default (switch in the Create sheet). Identity keys live in Dexie table `identity` (storage v3). Protocol: `src/sync/identity.ts` (keys, signatures, epoch wrapping), `src/sync/roster.ts` (pure reducer of admin-signed ops), `src/sync/managed.ts` (invite, claim, approve, cut-off, activate, transfer, refresh, codec), UI in `Members.tsx`, `Join.tsx`, `Groups.tsx`.
 - Firestore: `meta/root` is create-once, `ops` holds `log-`, `key-` and `claim-` documents (create-only; the first `claim-<inviteId>` wins, so invites are single-use). Rules in `firebase/firestore.rules` were published and checked with 26 live REST calls.
 - Open groups stay as they were; "Upgrade to a managed group" creates a new managed group and moves the games.
-- Not built: admin key export and import with a passphrase (a lost admin phone means a new group), quota backoff for ops.
+- Not built: quota backoff for ops. (Admin key backup: see the next section.)
 - Tests: `tests/unit/managed.test.ts` (enrol, single-use invites, removal and forged late games, deactivate/activate, transfer, reducer), e2e `managed-group.spec.ts` (invite, claim, approve, game, remove, axe).
 - [ ] Real phones: create a managed group on phone A, invite B, approve, play a game, remove B; check B no longer receives games.
 
@@ -238,3 +238,11 @@ Specification: the published "Dices with Friends: audit and fix specification". 
 - Bug: in a sheet whose state lives in the parent (Import, invite name), every keystroke re-ran the Sheet's focus effect (its `onClose` changed each render), moved focus to the close button and closed the phone keyboard. `Sheet` now keeps `onClose` in a ref and runs the effect once; it also focuses the first field rather than the close button. Regression test in `share-game.spec.ts`.
 - Inviting needs no typing: "Invite a person" makes a single-use link at once (labelled "Invited person N"; the person types their own name when joining), and a new managed group opens at its first invite.
 - Your name is prefilled from this phone's earlier use (Create sheet, Join screen). Opening a group syncs it, so the admin sees new requests and a waiting person sees the decision.
+
+## Admin key backup and restore (Release 2)
+- Admin: Group page > "Back up admin key" saves `dices-admin-key.json`. It holds this phone's identity, the group keys by epoch and the invitation secrets of every group it administers, locked with a passphrase (min 8 characters; PBKDF2-SHA-256, 600 000 iterations, AES-256-GCM). `src/sync/adminKey.ts`, sheets in `AdminKeySheets.tsx`.
+- Restore: Groups & players > "Restore admin key" on a new phone. The group's pinned `meta/root` must name the same admin key, otherwise nothing is restored. The phone then syncs and rebuilds the roster from the server. A phone that is a member of other managed groups refuses (`conflict`), because replacing its identity would cut it off from them.
+- `cutOff` now also wraps the new group key for the admin's own key, so an older key file still reads every later epoch after a restore. Files made before this change cannot recover epochs created by cut-offs made earlier.
+- A wrong passphrase and a damaged file are indistinguishable (AES-GCM check). No passphrase recovery by design.
+- Tests: `tests/unit/adminKey.test.ts`.
+- [ ] Real phones: export on phone A, restore on phone B (after clearing B's groups), check B shows Admin and can invite; check a wrong passphrase message.

@@ -3,6 +3,7 @@ import { MascotNote } from '../xmas/Mascot';
 import { BackButton, ConfirmDialog, Segmented, Sheet, Switch } from '../components';
 import { PeopleTab, PersonSheet } from './People';
 import { InviteSheet } from './InviteSheet';
+import { RestoreAdminKeySheet } from './AdminKeySheets';
 import { MembersSection, RoleBanner } from './Members';
 import { getIdentity } from '../../storage/repo';
 import { inviteOnOpen } from './Members';
@@ -66,7 +67,7 @@ function GroupsHome() {
   const games = useArchive(groups.map((g) => `${g.lastSyncAt}${g.received}`).join());
   const aliases = useSettings((s) => s.settings.nameAliases) ?? {};
   const [tab, setTab] = useState<'groups' | 'players'>('groups');
-  const [sheet, setSheet] = useState<'create' | 'join' | null>(null);
+  const [sheet, setSheet] = useState<'create' | 'join' | 'restore' | null>(null);
   const [invite, setInvite] = useState<Group | null>(null);
   const [assigning, setAssigning] = useState(false);
   const privateCount = games ? games.filter((g) => !groupOf(g, groups)).length : 0;
@@ -145,6 +146,9 @@ function GroupsHome() {
                 {t('groups.join')}
               </button>
             </div>
+            <button type="button" className="btn btn-quiet" onClick={() => setSheet('restore')}>
+              {t('adminKey.restore')}
+            </button>
             {groups.length >= MAX_GROUPS && <p className="muted small">{t('groups.max', { n: MAX_GROUPS })}</p>}
             <p className="muted small">{t('groups.privacy')}</p>
           </>
@@ -161,6 +165,7 @@ function GroupsHome() {
         />
       )}
       {sheet === 'join' && <JoinPasteSheet onClose={() => setSheet(null)} />}
+      {sheet === 'restore' && <RestoreAdminKeySheet onClose={() => setSheet(null)} />}
       {invite && <InviteSheet group={invite} onClose={() => setInvite(null)} />}
       {assigning && <AssignSheet groups={groups} count={privateCount} onClose={() => setAssigning(false)} />}
     </div>
