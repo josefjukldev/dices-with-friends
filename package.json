@@ -18,6 +18,7 @@
     "test:live": "vitest run --config vitest.live.config.ts",
     "test:coverage": "vitest run --coverage",
     "size": "node scripts/check-size.mjs",
+    "lighthouse": "node scripts/lighthouse.mjs",
     "test:visual": "playwright test --grep @visual"
   },
   "dependencies": {
@@ -36,6 +37,7 @@
     "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-react": "^6.1.2",
     "@vitest/coverage-v8": "^5.0.5",
+    "chrome-launcher": "^1.2.3",
     "eslint": "^9.39.5",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-react-hooks": "^7.1.1",
@@ -43,6 +45,7 @@
     "fast-check": "^4.11.0",
     "globals": "^17.13.0",
     "jsdom": "^29.1.1",
+    "lighthouse": "^13.9.1",
     "prettier": "^3.9.10",
     "typescript": "5.9",
     "typescript-eslint": "^8.71.2",
